@@ -3,7 +3,7 @@ title: "{{TITLE}}"
 description: "このハンズオンで何ができるようになるかを1文で"
 kind: handson
 status: todo
-env: [docker]
+env: [proxmox]
 tags: []
 pubDate: {{DATE}}
 ---
