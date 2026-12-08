@@ -1,0 +1,87 @@
+---
+import { render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getLabs, readingOrder, statusLabel, envLabel, urlOf, formatDate, type Entry, type Lab } from "../../lib/handson";
+
+export async function getStaticPaths() {
+  const labs = await getLabs();
+  return labs.flatMap((lab) => readingOrder(lab).map((entry) => ({ params: { slug: entry.id }, props: { entry, lab } })));
+}
+
+interface Props {
+  entry: Entry;
+  lab: Lab;
+}
+
+const { entry, lab } = Astro.props;
+const { Content } = await render(entry);
+const order = readingOrder(lab);
+const index = order.findIndex((e) => e.id === entry.id);
+const prev = order[index - 1];
+const next = order[index + 1];
+const kindLabel = { handson: "ハンズオン", note: "補足解説", summary: "まとめ" } as const;
+const { pubDate, updatedDate, status, env, tags } = entry.data;
+const hasUpdate = updatedDate && updatedDate.getTime() !== pubDate.getTime();
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.description}>
+  <article>
+    <nav class="breadcrumb">
+      <a href="/">一覧</a>
+      {entry.data.kind !== "handson" && (
+        <>
+          <span>/</span>
+          <a href={urlOf(lab.handson)}>{lab.handson.data.title}</a>
+        </>
+      )}
+    </nav>
+    <div class="lab-meta">
+      <span class={`kind kind-${entry.data.kind}`}>{kindLabel[entry.data.kind]}</span>
+      {status && <span class={`status status-${status}`}>{statusLabel[status]}</span>}
+      {env?.map((e) => <span class="env">{envLabel[e]}</span>)}
+    </div>
+    <h1>{entry.data.title}</h1>
+    <div class="article-meta">
+      <span>公開: {formatDate(pubDate)}</span>
+      {hasUpdate && <span>更新: {formatDate(updatedDate)}</span>}
+      {tags.map((tag) => <span class="tag">#{tag}</span>)}
+    </div>
+
+    <Content />
+
+    <aside class="lab-toc">
+      <h2>このハンズオンの記事</h2>
+      <ol>
+        {order.map((e) => (
+          <li class={e.id === entry.id ? "current" : ""}>
+            <span class={`kind kind-${e.data.kind}`}>{kindLabel[e.data.kind]}</span>
+            {e.id === entry.id ? <span>{e.data.title}</span> : <a href={urlOf(e)}>{e.data.title}</a>}
+          </li>
+        ))}
+      </ol>
+    </aside>
+
+    {
+      (prev || next) && (
+        <nav class="prev-next">
+          {prev ? (
+            <a href={urlOf(prev)}>
+              <span class="dir">← 前へ</span>
+              {prev.data.title}
+            </a>
+          ) : (
+            <span />
+          )}
+          {next ? (
+            <a class="next" href={urlOf(next)}>
+              <span class="dir">次へ →</span>
+              {next.data.title}
+            </a>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )
+    }
+  </article>
+</BaseLayout>
