@@ -25,9 +25,12 @@
   - 作るリソースには `Project=<lab-id>` タグを付け、撤去後にそのタグでリソースが残っていないことを確認する手順を書く。
   - state や tfvars、鍵はコミットしない（.gitignore 済み）。
 - Proxmox を使う場合
-  - VM の作成は Terraform（bpg/proxmox provider）か、cloud-init テンプレートと `qm` を使うスクリプトでコード化し、撤去は VM の削除（`terraform destroy` / `qm destroy`）で終わるようにする。
-  - VMID・ノード名・ストレージ・ブリッジ・IP などの自宅環境の値は変数にし、`envs/<lab-id>/README.md` に何を設定すればよいかを書く。
+  - 自宅環境の実際の値（ノード名・ストレージ・ブリッジ・IP など）は `envs/proxmox.local.md` を見る。このファイルは公開しない（.gitignore 済み）。リポジトリは公開なので、記事やコミットするコードに実際の値は書かず、変数にする。
+  - Codespaces から自宅の Proxmox には届かない。VM の作成・削除は、Proxmox の Web 画面の「Shell」（ノードの root シェル）で実行する `qm` のシェルスクリプトにし、撤去は `qm destroy` で終わるようにする。Terraform は使わない（実行場所が作業PCになり、準備が増えるため）。
+  - VM は cloud-init テンプレートから作る。テンプレートがまだ無いので、最初に作る手順が要る（作ったテンプレートは撤去の対象外）。
+  - 値は各スクリプトの先頭の変数にまとめ、`envs/<lab-id>/README.md` に何を設定すればよいかを書く。
   - VMID は lab ごとに範囲を決めて、撤去時に消し忘れがないことを `qm list` で確認する手順を書く。
+  - 持ち主は普段 VM に RDP で接続している。Linux VM は作業PC から SSH で入る手順を書き、初回はその方法も説明する。
   - Claude は自宅の Proxmox に接続できないので、コマンドの出力例は想定で書く。実際の出力が違った場合は `_memo.md` に貼ってもらい、記事を直す。
 
 ## 補足解説（notes/NN-*.md）

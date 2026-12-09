@@ -33,3 +33,7 @@ pnpm-debug.log*
 *.pem
 *.key
 **/.vagrant/
+
+# 自宅環境の実際の値（公開リポジトリなのでコミットしない）
+*.local.md
+*.local.env
