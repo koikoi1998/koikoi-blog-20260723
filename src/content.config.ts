@@ -6,7 +6,7 @@ import { glob } from "astro/loaders";
  *   index.md        … ハンズオン記事 (kind: handson)
  *   notes/NN-*.md   … 補足解説 (kind: note)
  *   summary.md      … まとめ (kind: summary)
- *   _memo.md        … 自分用メモ。先頭が "_" のファイルは pattern で除外しているので公開されない。
+ *   memo/*.txt      … 実施メモ。.md ではないので読み込まれず、公開されない。
  */
 const handson = defineCollection({
   loader: glob({ pattern: ["**/*.md", "!**/_*.md"], base: "./src/content/handson" }),

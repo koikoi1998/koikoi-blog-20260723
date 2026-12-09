@@ -1,6 +1,6 @@
 // 使い方: npm run new -- <lab-id> "<タイトル>"
 //   例:   npm run new -- 202612-nginx-reverse-proxy "nginxでリバースプロキシを組む"
-// src/content/handson/<lab-id>/ に index.md と _memo.md を、envs/<lab-id>/ に README.md を作る。
+// src/content/handson/<lab-id>/ に index.md を、envs/<lab-id>/ に README.md を作る。
 import fs from "node:fs";
 import path from "node:path";
 
@@ -29,7 +29,6 @@ const fill = (name) =>
 fs.mkdirSync(contentDir, { recursive: true });
 fs.mkdirSync(envDir, { recursive: true });
 fs.writeFileSync(path.join(contentDir, "index.md"), fill("handson.md"));
-fs.writeFileSync(path.join(contentDir, "_memo.md"), fill("_memo.md"));
 fs.writeFileSync(path.join(envDir, "README.md"), fill("env-README.md"));
 
-console.log(`作成しました:\n  ${path.relative(root, contentDir)}/index.md\n  ${path.relative(root, contentDir)}/_memo.md\n  ${path.relative(root, envDir)}/README.md`);
+console.log(`作成しました:\n  ${path.relative(root, contentDir)}/index.md\n  ${path.relative(root, envDir)}/README.md`);

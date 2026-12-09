@@ -2,10 +2,11 @@
 title: "Linuxルーターで2つのネットワークをつなぎ、パケットの流れを目で見る"
 description: "ルーターVM 1台とクライアントVM 2台をProxmox上に作り、「つながらない」を1つずつ直しながら、ARP・ルーティング・TTL・NATの動きをtcpdumpで確かめる"
 kind: handson
-status: todo
+status: doing
 env: [proxmox]
 tags: [network, routing, arp, nat, tcpdump, linux]
 pubDate: 2026-12-09
+updatedDate: 2026-12-10
 ---
 
 CCNA で覚えた「デフォルトゲートウェイ」「ARP」「ルーティングテーブル」「TTL」「NAT（PAT）」を、実際のパケットで確かめるハンズオンです。
@@ -74,9 +75,9 @@ Windows と Cisco IOS ではどのコマンドに当たるかも載せておき�
 作業PC の PowerShell で、このハンズオン用の鍵を作ります。パスフレーズを聞かれたら、何も入れずに Enter を2回押します（検証用の鍵なので空で構いません）。
 
 ```powershell
-mkdir $HOME\.ssh -Force
-ssh-keygen -t ed25519 -f $HOME\.ssh\lab_ed25519 -C lab
-Get-Content $HOME\.ssh\lab_ed25519.pub
+mkdir $HOME\.ssh -Force                                # 鍵を置くフォルダを作る（既にあってもエラーにしない）
+ssh-keygen -t ed25519 -f $HOME\.ssh\lab_ed25519 -C lab # 鍵ペア（秘密鍵 lab_ed25519 と公開鍵 lab_ed25519.pub）を作る
+Get-Content $HOME\.ssh\lab_ed25519.pub                  # 公開鍵の中身を表示する
 ```
 
 最後のコマンドで表示された1行（`ssh-ed25519 AAAA... lab`）をコピーします。
@@ -84,21 +85,31 @@ Get-Content $HOME\.ssh\lab_ed25519.pub
 次に、Proxmox の Web 画面 → ノード（左のツリーのノード名）→「Shell」を開き、公開鍵をファイルに保存します。`cat >` の後に貼り付けて（Ctrl+Shift+V、うまくいかなければ右クリック → Paste）、Enter、最後に Ctrl+D です。
 
 ```bash
-cat > /root/lab_ed25519.pub
-（ここに貼り付けて Enter → Ctrl+D）
-cat /root/lab_ed25519.pub   # 1行で表示されればOK
+cat > /root/lab_ed25519.pub   # 次に入力した内容をファイルに書き込む（上書き）
+（ここに貼り付けて Enter → Ctrl+D で入力終了）
+cat /root/lab_ed25519.pub     # 書き込めたか表示して確認（1行で表示されればOK）
 ```
 
 ### 準備2：cloud-init テンプレートを作る（初回のみ）
 
 すべてのハンズオンで使い回す、Ubuntu 24.04 の VM テンプレートを作ります。Proxmox の Shell で実行します。
 
+最初に、Proxmox ホストがインターネット上の名前を引けるか確認します。
+
 ```bash
-mkdir -p /root/labs/proxmox-template && cd /root/labs/proxmox-template
-curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template.sh
-nano create-template.sh   # 先頭の VMID(9000)・ストレージ・ブリッジが自宅環境と合っているか確認
-bash create-template.sh
+getent hosts raw.githubusercontent.com   # 名前を IP アドレスに変換できるか確認
 ```
+
+IP アドレスが表示されれば OK です。何も表示されない場合は、ホストに DNS サーバーが設定されていません。Web 画面の「ノード → システム → DNS」で、DNS サーバーにホームルーターの IP（と、予備に 8.8.8.8 など）を設定してから、もう一度確認してください（理由は[補足：Proxmox ホストで名前解決できなかった理由](/handson/202612-linux-router-basics/notes/02-proxmox-dns)）。
+
+```bash
+mkdir -p /root/labs/proxmox-template && cd /root/labs/proxmox-template   # 作業フォルダを作って移動
+curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template.sh   # スクリプトをダウンロード
+nano create-template.sh   # 中身を読み、先頭の VMID(9000)・ストレージ・ブリッジが自宅環境と合っているか確認
+bash create-template.sh   # スクリプトを実行
+```
+
+> ダウンロードしたスクリプトは root で動くので、**実行する前に必ず中身を読みます**。`nano` で開くのは値を直すためだけでなく、そのためでもあります。各コマンドとオプションの意味は[補足：準備で使ったコマンド](/handson/202612-linux-router-basics/notes/01-setup-commands)にまとめました。
 
 期待される結果（最後の部分）：
 
@@ -113,12 +124,13 @@ bash create-template.sh
 ### 準備3：このハンズオンの VM を作る
 
 ```bash
-mkdir -p /root/labs/202612-linux-router-basics && cd /root/labs/202612-linux-router-basics
-for f in vars.sh create.sh destroy.sh; do
+mkdir -p /root/labs/202612-linux-router-basics && cd /root/labs/202612-linux-router-basics   # 作業フォルダを作って移動
+for f in vars.sh create.sh destroy.sh; do   # 3つのファイルを順にダウンロード
   curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/202612-linux-router-basics/$f
 done
-nano vars.sh   # CI_PASSWORD を自分で決めたパスワードに変更する
-bash create.sh
+nano vars.sh     # CI_PASSWORD を自分で決めたパスワードに変更する
+less create.sh   # 実行前に中身を読む（q で終了）
+bash create.sh   # ブリッジと VM 3台を作って起動
 ```
 
 期待される結果（最後の部分）：
@@ -133,7 +145,7 @@ bash create.sh
 1〜2分待ってから、Web 画面で VM 911（lab-router）の「Console」を開き、`ubuntu` と `vars.sh` に設定したパスワードでログインして、ホームルーターからもらった IP を確認します。
 
 ```bash
-ip -4 -br addr show ens18
+ip -4 -br addr show ens18   # 外側の NIC の IPv4 アドレスを短い形式で表示
 ```
 
 ```
@@ -147,8 +159,8 @@ ens18            UP             10.x.x.x/27 metric 100
 作業PC の PowerShell で SSH の設定ファイルを開きます。
 
 ```powershell
-New-Item -ItemType File -Force $HOME\.ssh\config | Out-Null
-notepad $HOME\.ssh\config
+New-Item -ItemType File -Force $HOME\.ssh\config | Out-Null   # 設定ファイルを作る（既にあれば中身はそのまま）
+notepad $HOME\.ssh\config                                       # メモ帳で開く
 ```
 
 次の内容を貼り付けて保存します（`＜ルーターのIP＞` は書き換える）。
@@ -177,15 +189,15 @@ Host lab-b
 **PowerShell のウィンドウを3つ開き**、それぞれで次を実行します。初回は「接続を続けますか」と聞かれるので `yes` と入力します。
 
 ```powershell
-ssh lab-router   # ウィンドウ1
-ssh lab-a        # ウィンドウ2
-ssh lab-b        # ウィンドウ3
+ssh lab-router   # ウィンドウ1：ルーターに SSH
+ssh lab-a        # ウィンドウ2：ルーター経由で A に SSH
+ssh lab-b        # ウィンドウ3：ルーター経由で B に SSH
 ```
 
 最後に、ルーター（ウィンドウ1）で、後で使うツールが入っているかを確認し、足りないものを入れます。ルーターは外につながっているので apt が使えます。
 
 ```bash
-sudo apt-get update && sudo apt-get install -y tcpdump conntrack nftables
+sudo apt-get update && sudo apt-get install -y tcpdump conntrack nftables   # パッケージ一覧を更新し、3つのツールを入れる
 ```
 
 以降、`[router]` `[A]` `[B]` は、どのウィンドウで実行するかを表します。
@@ -195,10 +207,10 @@ sudo apt-get update && sudo apt-get install -y tcpdump conntrack nftables
 ### やること
 
 ```bash
-[A] ip -br addr
-[A] ip route
-[A] ping -c 3 192.168.10.1
-[A] ping -c 3 192.168.20.10
+[A] ip -br addr               # 自分の IP アドレス
+[A] ip route                  # 自分のルーティングテーブル
+[A] ping -c 3 192.168.10.1    # 同じセグメントのルーターへ 3回 ping
+[A] ping -c 3 192.168.20.10   # 別のセグメントの B へ 3回 ping
 ```
 
 ### 期待される結果
@@ -235,23 +247,23 @@ ping: connect: Network is unreachable
 まず、ルーターでキャプチャを始めます（`-e` は MAC アドレスも表示するオプション）。
 
 ```bash
-[router] sudo tcpdump -eni ens19 'arp or icmp'
+[router] sudo tcpdump -eni ens19 'arp or icmp'   # ens19 を流れる ARP と ICMP を MAC 付きで表示
 ```
 
 A にデフォルトゲートウェイを設定し、ARP テーブルを一度空にしてから B に ping します。
 
 ```bash
-[A] sudo ip route add default via 192.168.10.1
-[A] ip route
-[A] sudo ip neigh flush dev ens18
+[A] sudo ip route add default via 192.168.10.1   # デフォルトゲートウェイを追加
+[A] ip route                                     # default の行が増えたか確認
+[A] sudo ip neigh flush dev ens18                # ARP テーブルを空にする（ARP を最初から観察するため）
 [A] ping -c 3 192.168.20.10
-[A] ip neigh
+[A] ip neigh                                     # ARP テーブルを表示
 ```
 
 ルーターのキャプチャを Ctrl+C で止めたら、転送の設定を確認します。
 
 ```bash
-[router] sysctl net.ipv4.ip_forward
+[router] sysctl net.ipv4.ip_forward   # パケット転送が有効か（1）無効か（0）
 ```
 
 ### 期待される結果
@@ -301,12 +313,12 @@ net.ipv4.ip_forward = 0
 ### やること
 
 ```bash
-[router] sudo sysctl -w net.ipv4.ip_forward=1
-[router] sudo tcpdump -ni ens20 icmp
+[router] sudo sysctl -w net.ipv4.ip_forward=1   # パケット転送を有効にする（再起動で元に戻る）
+[router] sudo tcpdump -ni ens20 icmp            # B 側の NIC を流れる ICMP を表示
 ```
 
 ```bash
-[B] sudo tcpdump -ni ens18 icmp
+[B] sudo tcpdump -ni ens18 icmp   # B に届いた ICMP を表示
 ```
 
 > B はインターネットにつながっていないので apt が使えません。`tcpdump: command not found` と表示された場合は、B のキャプチャは飛ばして、後の `ip route get` だけで確かめてください。
@@ -318,7 +330,7 @@ net.ipv4.ip_forward = 0
 ping が終わったら両方のキャプチャを Ctrl+C で止め、B でもう1つ確認します。
 
 ```bash
-[B] ip route get 192.168.10.10
+[B] ip route get 192.168.10.10   # A 宛てのパケットをどの経路で送るか調べる
 ```
 
 ### 期待される結果
@@ -354,18 +366,18 @@ ping はまだ失敗しますが、**リクエストは B まで届いていま�
 ### やること
 
 ```bash
-[B] sudo ip route add default via 192.168.20.1
-[A] ping -c 3 192.168.20.10
-[A] ping -c 1 192.168.10.1
-[A] tracepath -n 192.168.20.10
+[B] sudo ip route add default via 192.168.20.1   # B にもデフォルトゲートウェイを追加
+[A] ping -c 3 192.168.20.10                      # B への ping（TTL に注目）
+[A] ping -c 1 192.168.10.1                       # ルーターへの ping（TTL を比べる）
+[A] tracepath -n 192.168.20.10                   # B までの経路をたどる（-n は名前を引かない）
 ```
 
 続けて、**ルーターの両側で MAC アドレスがどう変わるか**を見ます。A で ping を出しっぱなしにしておき、ルーターで ens19 → ens20 の順に2個ずつキャプチャします。
 
 ```bash
 [A] ping 192.168.20.10          # 出しっぱなしにする（最後に Ctrl+C）
-[router] sudo tcpdump -eni ens19 -c 2 icmp
-[router] sudo tcpdump -eni ens20 -c 2 icmp
+[router] sudo tcpdump -eni ens19 -c 2 icmp     # A 側で 2個だけキャプチャ
+[router] sudo tcpdump -eni ens20 -c 2 icmp     # B 側で 2個だけキャプチャ
 ```
 
 ### 期待される結果
@@ -411,17 +423,17 @@ bc:24:11:0b:20:10 > bc:24:11:00:00:92, ethertype IPv4 (0x0800), length 98: 192.1
 A からインターネット上の IP（1.1.1.1）に ping します。ルーターの外側（ens18）でキャプチャしておきます。
 
 ```bash
-[router] sudo tcpdump -ni ens18 icmp
-[A] ping -c 3 1.1.1.1
+[router] sudo tcpdump -ni ens18 icmp   # 外側の NIC を流れる ICMP を表示
+[A] ping -c 3 1.1.1.1                  # インターネット上の IP へ ping
 ```
 
 キャプチャを止めたら、ルーターで NAT（マスカレード）を設定し、もう一度試します。
 
 ```bash
-[router] sudo nft add table ip nat
-[router] sudo nft add chain ip nat postrouting '{ type nat hook postrouting priority 100 ; }'
-[router] sudo nft add rule ip nat postrouting oifname "ens18" ip saddr 192.168.0.0/16 masquerade
-[router] sudo nft list table ip nat
+[router] sudo nft add table ip nat                     # NAT 用のテーブルを作る
+[router] sudo nft add chain ip nat postrouting '{ type nat hook postrouting priority 100 ; }'   # 送信直前に処理するチェーンを作る
+[router] sudo nft add rule ip nat postrouting oifname "ens18" ip saddr 192.168.0.0/16 masquerade   # ens18 から出る内側の通信の送信元を書き換える
+[router] sudo nft list table ip nat                    # 設定を確認
 [router] sudo tcpdump -ni ens18 icmp
 ```
 
@@ -433,7 +445,7 @@ A からインターネット上の IP（1.1.1.1）に ping します。ルー�
 
 ```bash
 [A] ping -c 1 1.1.1.1
-[router] sudo conntrack -L -p icmp
+[router] sudo conntrack -L -p icmp   # NAT の変換表（コネクショントラッキング）の ICMP の分を表示
 ```
 
 ### 期待される結果
@@ -495,7 +507,7 @@ Proxmox の Shell で実行します。テンプレート（VMID 9000）は次�
 
 ```bash
 cd /root/labs/202612-linux-router-basics
-bash destroy.sh
+bash destroy.sh   # VM 3台とブリッジ 2つを削除し、残っていないか確認
 ```
 
 期待される結果：
@@ -513,8 +525,8 @@ bash destroy.sh
 ### 撤去できたことを確認する
 
 ```bash
-qm list
-ip -br link show type bridge
+qm list                        # VM の一覧
+ip -br link show type bridge   # ブリッジの一覧
 ```
 
 ```
@@ -531,9 +543,9 @@ vmbr0            UP             ...
 次のハンズオンで同じ IP の VM を作り直すと、「ホストの鍵が変わった」という警告で SSH が止まります。古い鍵の記録を消しておきます（PowerShell）。
 
 ```powershell
-ssh-keygen -R 192.168.10.10
-ssh-keygen -R 192.168.20.10
-ssh-keygen -R ＜ルーターのIP＞
+ssh-keygen -R 192.168.10.10    # known_hosts から A の記録を消す
+ssh-keygen -R 192.168.20.10    # B の記録を消す
+ssh-keygen -R ＜ルーターのIP＞  # ルーターの記録を消す
 ```
 
 `$HOME\.ssh\config` の `lab-router` などの設定と、鍵（`lab_ed25519`）は次回も使うので残して構いません。
@@ -547,4 +559,4 @@ ssh-keygen -R ＜ルーターのIP＞
 
 ## 実施メモの書き方
 
-実施中に気づいたこと・疑問は `src/content/handson/202612-linux-router-basics/_memo.md` に書いてください（このファイルは公開されません）。期待される結果と実際の出力が違ったときは、実際の出力をそのまま貼ってもらえれば記事を直します。
+実施中に気づいたこと・疑問は .txt に書いてリポジトリ直下に置き、Claude に伝えてください。期待される結果と実際の出力が違ったときは、実際の出力をそのまま貼ってもらえれば記事を直します。
