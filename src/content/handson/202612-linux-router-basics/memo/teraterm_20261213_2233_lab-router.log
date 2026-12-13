@@ -1,0 +1,247 @@
+Welcome to Ubuntu 24.04.5 LTS (GNU/Linux 6.8.0-147-generic x86_64)
+
+ * Documentation:  https://help.ubuntu.com
+ * Management:     https://landscape.canonical.com
+ * Support:        https://ubuntu.com/pro
+
+ System information as of Sun Dec 13 13:34:27 UTC 2026
+
+  System load:  0.0               Processes:             101
+  Usage of /:   26.2% of 8.65GB   Users logged in:       1
+  Memory usage: 27%               IPv4 address for eth0: ＜ルーターのIP＞
+  Swap usage:   0%
+
+
+Expanded Security Maintenance for Applications is not enabled.
+
+0 updates can be applied immediately.
+
+Enable ESM Apps to receive additional future security updates.
+See https://ubuntu.com/esm or run: sudo pro status
+
+New release '26.04.1 LTS' available.
+Run 'do-release-upgrade' to upgrade to it.
+
+
+*** System restart required ***
+To run a command as administrator (user "root"), use "sudo <command>".
+See "man sudo_root" for details.
+
+ubuntu@lab-router:~$ sudo apt-get update && sudo apt-get install -y tcpdump c onntrack nftbatables
+0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Connecting to archive.ubuntu.com (91.189.90.13)]                                                    Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+                                                    0% [Waiting for headers]0% [Waiting for headers]                        Hit:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+0% [Waiting for headers]0% [Waiting for headers]                        Hit:3 http://archive.ubuntu.com/ubuntu noble-backports InRelease
+0% [Connecting to security.ubuntu.com (185.125.190.81)]0% [Connecting to security.ubuntu.com (185.125.190.81)]                                                       Hit:4 http://security.ubuntu.com/ubuntu noble-security InRelease
+                                                       0% [Working]20% [Working]             Reading package lists... 0%Reading package lists... 0%Reading package lists... 0%Reading package lists... 3%Reading package lists... 3%Reading package lists... 4%Reading package lists... 4%Reading package lists... 39%Reading package lists... 39%Reading package lists... 54%Reading package lists... 54%Reading package lists... 54%Reading package lists... 54%Reading package lists... 54%Reading package lists... 54%Reading package lists... 55%Reading package lists... 55%Reading package lists... 55%Reading package lists... 55%Reading package lists... 59%Reading package lists... 59%Reading package lists... 62%Reading package lists... 62%Reading package lists... 67%Reading package lists... 67%Reading package lists... 68%Reading package lists... 68%Reading package lists... 74%Reading package lists... 74%Reading package lists... 78%Reading package lists... 78%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 79%Reading package lists... 82%Reading package lists... 82%Reading package lists... 84%Reading package lists... 84%Reading package lists... 88%Reading package lists... 88%Reading package lists... 89%Reading package lists... 89%Reading package lists... 95%Reading package lists... 95%Reading package lists... 99%Reading package lists... 99%Reading package lists... 99%Reading package lists... 99%Reading package lists... 99%Reading package lists... 99%Reading package lists... Done
+Reading package lists... 0%Reading package lists... 100%Reading package lists... Done
+Building dependency tree... 0%Building dependency tree... 0%Building dependency tree... 50%Building dependency tree... 50%Building dependency tree... Done
+Reading state information... 0% Reading state information... 0%Reading state information... Done
+tcpdump is already the newest version (4.99.4-3ubuntu4.24.04.1).
+tcpdump set to manually installed.
+nftables is already the newest version (1.0.9-1ubuntu0.2).
+nftables set to manually installed.
+The following NEW packages will be installed:
+  conntrack
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 37.9 kB of archives.
+After this operation, 119 kB of additional disk space will be used.
+0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Working]0% [Connecting to archive.ubuntu.com (91.189.91.82)]                                                    Get:1 http://archive.ubuntu.com/ubuntu noble/main amd64 conntrack amd64 1:1.4.8-1ubuntu1 [37.9 kB]
+                                                    27% [1 conntrack 12.9 kB/37.9 kB 34%]30% [1 conntrack 14.2 kB/37.9 kB 38%]                           2214 B/s 10s100% [Working]                                                   2214 B/s 0s                                                                            Fetched 37.9 kB in 7s (5741 B/s)
+Selecting previously unselected package conntrack.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 106735 files and directories currently installed.)
+Preparing to unpack .../conntrack_1%3a1.4.8-1ubuntu1_amd64.deb ...
+Unpacking conntrack (1:1.4.8-1ubuntu1) ...
+Setting up conntrack (1:1.4.8-1ubuntu1) ...
+Processing triggers for man-db (2.12.0-4build2) ...
+Scanning processes... [                                                     ]Scanning processes... [                                                     ]Scanning processes... [=                                                    ]Scanning processes... [=                                                    ]Scanning processes... [==                                                   ]Scanning processes... [==                                                   ]Scanning processes... [===                                                  ]Scanning processes... [===                                                  ]Scanning processes... [====                                                 ]Scanning processes... [====                                                 ]Scanning processes... [=====                                                ]Scanning processes... [=====                                                ]Scanning processes... [======                                               ]Scanning processes... [======                                               ]Scanning processes... [=======                                              ]Scanning processes... [=======                                              ]Scanning processes... [========                                             ]Scanning processes... [========                                             ]Scanning processes... [=========                                            ]Scanning processes... [=========                                            ]Scanning processes... [==========                                           ]Scanning processes... [==========                                           ]Scanning processes... [===========                                          ]Scanning processes... [===========                                          ]Scanning processes... [============                                         ]Scanning processes... [============                                         ]Scanning processes... [=============                                        ]Scanning processes... [=============                                        ]Scanning processes... [==============                                       ]Scanning processes... [==============                                       ]Scanning processes... [===============                                      ]Scanning processes... [===============                                      ]Scanning processes... [================                                     ]Scanning processes... [================                                     ]Scanning processes... [=================                                    ]Scanning processes... [=================                                    ]Scanning processes... [==================                                   ]Scanning processes... [==================                                   ]Scanning processes... [===================                                  ]Scanning processes... [===================                                  ]Scanning processes... [====================                                 ]Scanning processes... [====================                                 ]Scanning processes... [=====================                                ]Scanning processes... [=====================                                ]Scanning processes... [======================                               ]Scanning processes... [======================                               ]Scanning processes... [=======================                              ]Scanning processes... [=======================                              ]Scanning processes... [========================                             ]Scanning processes... [========================                             ]Scanning processes... [=========================                            ]Scanning processes... [=========================                            ]Scanning processes... [==========================                           ]Scanning processes... [===========================                          ]Scanning processes... [===========================                          ]Scanning processes... [============================                         ]Scanning processes... [============================                         ]Scanning processes... [=============================                        ]Scanning processes... [=============================                        ]Scanning processes... [==============================                       ]Scanning processes... [==============================                       ]Scanning processes... [===============================                      ]Scanning processes... [===============================                      ]Scanning processes... [================================                     ]Scanning processes... [================================                     ]Scanning processes... [=================================                    ]Scanning processes... [=================================                    ]Scanning processes... [==================================                   ]Scanning processes... [==================================                   ]Scanning processes... [===================================                  ]Scanning processes... [===================================                  ]Scanning processes... [====================================                 ]Scanning processes... [====================================                 ]Scanning processes... [=====================================                ]Scanning processes... [=====================================                ]Scanning processes... [======================================               ]Scanning processes... [======================================               ]Scanning processes... [=======================================              ]Scanning processes... [=======================================              ]Scanning processes... [========================================             ]Scanning processes... [========================================             ]Scanning processes... [=========================================            ]Scanning processes... [=========================================            ]Scanning processes... [==========================================           ]Scanning processes... [==========================================           ]Scanning processes... [===========================================          ]Scanning processes... [===========================================          ]Scanning processes... [============================================         ]Scanning processes... [============================================         ]Scanning processes... [=============================================        ]Scanning processes... [=============================================        ]Scanning processes... [==============================================       ]Scanning processes... [==============================================       ]Scanning processes... [===============================================      ]Scanning processes... [===============================================      ]Scanning processes... [================================================     ]Scanning processes... [================================================     ]Scanning processes... [=================================================    ]Scanning processes... [=================================================    ]Scanning processes... [==================================================   ]Scanning processes... [==================================================   ]Scanning processes... [===================================================  ]Scanning processes... [===================================================  ]Scanning processes... [==================================================== ]Scanning processes... [=====================================================]Scanning processes...                                                        
+Scanning candidates... [                                                    ]Scanning candidates... [=============                                       ]Scanning candidates... [==========================                          ]Scanning candidates... [=======================================             ]Scanning candidates... [====================================================]Scanning candidates...                                                       
+Scanning linux images... [                                                  ]Scanning linux images... [============                                      ]Scanning linux images... [=========================                         ]Scanning linux images... [=====================================             ]Scanning linux images... [==================================================]Scanning linux images...                                                     
+
+Pending kernel upgrade!
+Running kernel version:
+  6.8.0-147-generic
+Diagnostics:
+  The currently running kernel version is not the expected kernel version
+6.8.0-155-generic.
+
+Restarting the system to load the new kernel will not be handled
+automatically, so you should consider rebooting.
+
+Restarting services...
+
+Service restarts being deferred:
+ /etc/needrestart/restart.d/dbus.service
+ systemctl restart getty@tty1.service
+ systemctl restart systemd-logind.service
+ systemctl restart unattended-upgrades.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo tcpdump -eni eth1 'arp or icmp'
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+13:47:36.533665 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:47:37.557945 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:38.581683 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:39.605707 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:40.630213 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:41.653708 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:42.677721 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:43.702122 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:47:44.725743 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:47:45.749733 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:47:46.774214 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:47.797790 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:48.822208 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:49.846222 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:50.869297 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:51.893798 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:52.918215 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:47:53.941811 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:47:54.965546 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:47:55.990351 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:57.013839 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:58.037880 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:47:59.062342 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:00.085875 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:01.109876 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:02.134048 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:48:03.157923 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:48:04.181926 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:48:05.206384 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:06.229947 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:07.253873 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:08.278467 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:09.301916 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:10.325948 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 8.8.8.8 tell 192.168.10.10, length 28
+13:48:11.350364 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:48:12.373965 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:48:13.397980 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has ＜ホームルーターのIP＞ tell 192.168.10.10, length 28
+13:48:45.361066 bc:24:11:ac:b2:9e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 192.168.10.1 tell 192.168.10.10, length 28
+13:48:45.361077 bc:24:11:5b:a5:28 > bc:24:11:ac:b2:9e, ethertype ARP (0x0806), length 42: Reply 192.168.10.1 is-at bc:24:11:5b:a5:28, length 28
+13:48:58.839619 bc:24:11:ac:b2:9e > bc:24:11:5b:a5:28, ethertype IPv4 (0x0800), length 98: 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1681, seq 1, length 64
+13:48:59.862023 bc:24:11:ac:b2:9e > bc:24:11:5b:a5:28, ethertype IPv4 (0x0800), length 98: 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1681, seq 2, length 64
+13:49:00.885912 bc:24:11:ac:b2:9e > bc:24:11:5b:a5:28, ethertype IPv4 (0x0800), length 98: 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1681, seq 3, length 64
+^C
+42 packets captured
+42 packets received by filter
+0 packets dropped by kernel
+ubuntu@lab-router:~$ ^C
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sysctl net.ipv4.ip_forwadrd
+net.ipv4.ip_forward = 0
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo systctl -w net.ipv4.ip?_forward=1
+net.ipv4.ip_forward = 1
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo stcpdump -ni eth2 icmp
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth2, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+13:55:43.127836 IP 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1694, seq 1, length 64
+13:55:44.191102 IP 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1694, seq 2, length 64
+13:55:45.215076 IP 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1694, seq 3, length 64
+^C
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+ubuntu@lab-router:~$ ^C
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ ip route
+default via ＜ホームルーターのIP＞ dev eth0 proto dhcp src ＜ルーターのIP＞ metric 100 
+＜自宅ネットワーク＞/27 dev eth0 proto kernel scope link src ＜ルーターのIP＞ metric 100 
+＜ホームルーターのIP＞ dev eth0 proto dhcp scope link src ＜ルーターのIP＞ metric 100 
+＜プロバイダのDNS1＞ via ＜ホームルーターのIP＞ dev eth0 proto dhcp src ＜ルーターのIP＞ metric 100 
+＜プロバイダのDNS2＞ via ＜ホームルーターのIP＞ dev eth0 proto dhcp src ＜ルーターのIP＞ metric 100 
+192.168.10.0/24 dev eth1 proto kernel scope link src 192.168.10.1 
+192.168.20.0/24 dev eth2 proto kernel scope link src 192.168.20.1 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo tcpdump -eni eht1 -c 2i icpmp
+tcpdump: eht1: No such device exists
+(No such device exists)
+ubuntu@lab-router:~$ sudo tcpdump -eni eht1 -c 2 icmpth
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+14:01:00.405808 bc:24:11:ac:b2:9e > bc:24:11:5b:a5:28, ethertype IPv4 (0x0800), length 98: 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1703, seq 34, length 64
+14:01:00.406135 bc:24:11:5b:a5:28 > bc:24:11:ac:b2:9e, ethertype IPv4 (0x0800), length 98: 192.168.20.10 > 192.168.10.10: ICMP echo reply, id 1703, seq 34, length 64
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo tcpdump -eni eth1 -c 2 icmp2
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth2, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+14:01:09.621638 bc:24:11:f6:3d:1b > bc:24:11:9c:51:ac, ethertype IPv4 (0x0800), length 98: 192.168.10.10 > 192.168.20.10: ICMP echo request, id 1703, seq 43, length 64
+14:01:09.621923 bc:24:11:9c:51:ac > bc:24:11:f6:3d:1b, ethertype IPv4 (0x0800), length 98: 192.168.20.10 > 192.168.10.10: ICMP echo reply, id 1703, seq 43, length 64
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo tcpdump -ni eth0 icmp
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+14:05:24.471381 IP 192.168.10.10 > 1.1.1.1: ICMP echo request, id 1709, seq 1, length 64
+14:05:25.488948 IP 192.168.10.10 > 1.1.1.1: ICMP echo request, id 1709, seq 2, length 64
+14:05:26.512944 IP 192.168.10.10 > 1.1.1.1: ICMP echo request, id 1709, seq 3, length 64
+^C
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo nft add table ip ananat
+ubuntu@lab-router:~$ sudo  ntft add chain ip nat prostostroutin gg '{ type nat hook  postrouting prioriyty 100; ; }'
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo nft add rule ip nat proostrouting oifname "ehth0" ip a 
+s addr 192.168.0.0/16 masquerade
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ 
+ubuntu@lab-router:~$ sudo nft lista table ip nat
+table ip nat {
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "eth0" ip saddr 192.168.0.0/16 masquerade
+	}
+}
+ubuntu@lab-router:~$ sudo tcpdump -ni eht0 icmp
+tcpdump: eht0: No such device exists
+(No such device exists)
+ubuntu@lab-router:~$ sudo tcpdump -ni eht0 icmpthj
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+14:09:34.595901 IP ＜ルーターのIP＞ > 1.1.1.1: ICMP echo request, id 1712, seq 1, length 64
+14:09:34.601620 IP 1.1.1.1 > ＜ルーターのIP＞: ICMP echo reply, id 1712, seq 1, length 64
+14:09:35.597776 IP ＜ルーターのIP＞ > 1.1.1.1: ICMP echo request, id 1712, seq 2, length 64
+14:09:36.634806 IP ＜ルーターのIP＞ > 1.1.1.1: ICMP echo request, id 1712, seq 3, length 64
+14:09:36.640347 IP 1.1.1.1 > ＜ルーターのIP＞: ICMP echo reply, id 1712, seq 3, length 64
+^C
+5 packets captured
+5 packets received by filter
+0 packets dropped by kernel
+ubuntu@lab-router:~$ ^C
+ubuntu@lab-router:~$ sudo conntrack -L -p icmp
+conntrack v1.4.8 (conntrack-tools): 0 flow entries have been shown.
+ubuntu@lab-router:~$ sudo conntrack -L -p icmp
+icmp     1 28 src=192.168.10.10 dst=1.1.1.1 type=8 code=0 id=1713 src=1.1.1.1 dst=＜ルーターのIP＞ type=0 code=0 id=1713 mark=0 use=1
+conntrack v1.4.8 (conntrack-tools): 1 flow entries have been shown.
+ubuntu@lab-router:~$ 
