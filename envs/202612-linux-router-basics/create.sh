@@ -41,4 +41,4 @@ for id in "$ROUTER_ID" "$CLIENT_A_ID" "$CLIENT_B_ID"; do qm start "$id"; done
 
 echo
 echo "完了。1〜2分待ってから、ルーターのコンソールでIPを確認してください:"
-echo "  Web 画面 → VM $ROUTER_ID (lab-router) → Console → $CI_USER でログイン → ip -4 -br addr show ens18"
+echo "  Web 画面 → VM $ROUTER_ID (lab-router) → Console → $CI_USER でログイン → ip -4 -br addr show eth0"

@@ -323,3 +323,26 @@ img {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+/* ---------- code copy ---------- */
+
+.code-wrap {
+  position: relative;
+}
+
+.copy-button {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.copy-button:hover {
+  color: var(--fg);
+}

@@ -7,9 +7,9 @@
 
 | VMID | 名前 | NIC | IP |
 |---|---|---|---|
-| 911 | lab-router | ens18 → vmbr0（外） / ens19 → vmbr911 / ens20 → vmbr912 | DHCP / 192.168.10.1/24 / 192.168.20.1/24 |
-| 912 | lab-client-a | ens18 → vmbr911 | 192.168.10.10/24（ゲートウェイなし） |
-| 913 | lab-client-b | ens18 → vmbr912 | 192.168.20.10/24（ゲートウェイなし） |
+| 911 | lab-router | eth0 → vmbr0（外） / eth1 → vmbr911 / eth2 → vmbr912 | DHCP / 192.168.10.1/24 / 192.168.20.1/24 |
+| 912 | lab-client-a | eth0 → vmbr911 | 192.168.10.10/24（ゲートウェイなし） |
+| 913 | lab-client-b | eth0 → vmbr912 | 192.168.20.10/24（ゲートウェイなし） |
 
 vmbr911 / vmbr912 は物理NICにつながっていない内部ブリッジ。`ip link add` で一時的に作るので、
 `/etc/network/interfaces` は変更しない（ホストを再起動すると消える。再度 `create.sh` を流せば作り直される）。

@@ -1,0 +1,60 @@
+20261213-linux-router-basics_memo
+
+
+■実施時メモ①
+各コマンドに対して＃で説明を補足してくれたことで、初めて実行するコマンドに対してもどのような作業をしているのがわかりやすくなった。
+しかし、長文のコマンドを手打ちするのが面倒なのでコピペしたいが、コメントとコマンドが同じ行にあるので、コピペして実行しにくくなっているように感じた。
+
+
+■実施時メモ②
+curlコマンドで.shファイルをダウンロードしているのは理解できたのですが、そのURLは自分(koikoi1998)のGitHub上になっているかと思います。これはハンズオン記事を作成するときに、Claudeが用意してくれたものとの認識で間違いないでしょうか。
+今後もVMを作成するときは今回のようにスクリプトを実行して作成する流れになるのでしょうか。まだ自分がこのやり方でVMを作成したことがなく、実務や業務中に検証したくなったときに再現性があるのかどうか不安に感じました。このやり方は再現性や汎用性があり、手動で1台ずつ作成するのではなく、手順を自分のものにした方がよよいのであれば、覚えていきたいと思いました。しかし、実務やこのブログ記事でのハンズオンでしか通用しないのであれば、やり方を変えた方がよいのではないかと相談したいです。もしこのブログのハンズオンをやるときにしか使えないとしても、今後大量のハンズオン学習をすることを考えるとこのブログではこのやり方を使うことで大幅な時間短縮ができるかと思いますので、実務で使えるVM作成をやるハンズオンと、それが身に付いた前提でVM作成を省略するためにスクリプトを使うなど記事や目的によって方法を変えるのもよいかと思いました。この件についてClaudeのおすすめや考えを教えてください。
+
+
+■実施時メモ③
+VM911のコンソールでIPアドレスを確認したのですが、ens18は存在していないようでしたので、ip addrを実行した結果を以下に貼付しておきます。
+結果からDHCPで払い出されたものは＜ルーターのIP＞（ens0）かと思っています。
+もう少し詳しく読むとaltnameでenp0s18になっていますね。
+また
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+ubuntu@lab-router :~ $ ip -4 -br addr show ens18
+Device "ens18" does not exist.
+ubuntu@lab-router :~ $ ip addr
+1: lo: <LOOPBACK, UP, LOWER UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+inet 127.0.0.1/8 scope host lo
+valid lft forever preferred lft forever
+inet6 :: 1/128 scope host noprefixroute
+valid lft forever preferred lft forever
+2: eth0: <BROADCAST, MULTICAST, UP, LOWER_UP> mtu 1500 qdisc fq codel state UP group default qlen 1000
+link/ether bc:24:11:ed:86:9a brd ff:ff:ff:ff:ff:ff
+altname enp0s18
+inet ＜ルーターのIP＞/27 metric 100 brd ＜ブロードキャストアドレス＞ scope global dynamic eth0
+valid lft 20926sec preferred lft 20926sec
+inet6 fe80: :be24:11ff : feed:869a/64 scope link
+valid lft forever preferred lft forever
+3: eth1: <BROADCAST, MULTICAST, UP, LOWER UP> mtu 1500 qdisc fq codel state UP group default qlen 1000
+link/ether bc: 24:11:5b:a5:28 brd ff:ff:ff:ff:ff:ff
+altname enp0s19
+inet 192.168.10.1/24 brd 192.168.10.255 scope global eth1
+valid lft forever preferred lft forever
+inet6 fe80: :be24 : 11ff : fe5b:a528/64 scope link
+valid lft forever preferred 1ft forever
+4: eth2: <BROADCAST, MULTICAST, UP, LOWER UP> mtu 1500 qdisc fq codel state UP group default qlen 1000
+link/ether bc: 24:11:f6:3d:1b brd ff:ff:ff:ff: ff: ff
+altname enp0s20
+inet 192.168.20.1/24 brd 192.168.20.255 scope global eth2
+valid lft forever preferred lft forever
+inet6 fe80: :be24:11ff : fef6: 3d1b/64 scope link
+valid lft forever preferred 1ft forever
+ubuntu@lab-router :~ $ ^C
+ubuntu@lab-router :~ $
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+
+■実施時メモ④
+準備3まで実行し、準備4を実施するまえに確認したいです。
+作業PCとして利用している端末にはTeratermもインストールされており、自動でログを取れ、便利かと思っていましたが、PowerShellとTeratermどちらでSSH接続するほうがよいでしょうか。どちらでもよいならTeratermの方が慣れているのでTeratermを利用したいと考えています。もしPowerShellの方が今後のことも考えてメリットがあるならPowerShellでもOKです。
+1点懸念しているのが、作業PCは業務でも利用している端末となるので、自分の名前や会社の情報があやまって表示されないようにしたいと考えています。
+またTeratermで作業するとき、そのログをCodespacesに必要であれば共有することも可能です。

@@ -47,6 +47,25 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
       <div class="page-wide">© {new Date().getFullYear()} {siteName}</div>
     </footer>
     <script>
+      // コマンドのブロック（bash / powershell など。出力例の plaintext は除く）に「コピー」ボタンを付ける
+      document.querySelectorAll<HTMLPreElement>("pre.astro-code:not([data-language='plaintext'])").forEach((pre) => {
+        const wrap = document.createElement("div");
+        wrap.className = "code-wrap";
+        pre.replaceWith(wrap);
+        wrap.append(pre);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "copy-button";
+        button.textContent = "コピー";
+        button.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ""));
+          button.textContent = "コピーしました";
+          setTimeout(() => (button.textContent = "コピー"), 1500);
+        });
+        wrap.append(button);
+      });
+    </script>
+    <script>
       import mermaid from "mermaid";
 
       if (document.querySelector(".mermaid")) {
