@@ -7,7 +7,7 @@ tags: [ssh, cloud-init, proxmox]
 pubDate: 2026-12-13
 ---
 
-> 実施メモ（2026-12-13）より：作業PC で秘密鍵と公開鍵を作り、公開鍵を Proxmox サーバー上に置いたところまでは覚えている。なぜ Proxmox 上で作った lab-router に、その鍵で SSH 接続できるのか。
+> 実施中に浮かんだ疑問：作業PC で秘密鍵と公開鍵を作り、公開鍵を Proxmox サーバー上に置いたところまでは覚えている。なぜ Proxmox 上で作った lab-router に、その鍵で SSH 接続できるのか。
 
 ## 結論
 

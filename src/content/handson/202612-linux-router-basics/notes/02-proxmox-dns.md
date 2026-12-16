@@ -5,9 +5,10 @@ kind: note
 order: 2
 tags: [dns, linux, proxmox, troubleshooting]
 pubDate: 2026-12-10
+updatedDate: 2026-12-16
 ---
 
-> 実施メモ（2026-12-10）より：`curl -fsSLO https://raw.githubusercontent.com/...` で `curl: (6) Could not resolve host: raw.githubusercontent.com` が発生。`/etc/resolv.conf` を見ると DNS サーバーが指定されていなかったので、Web 画面の「システム → DNS」で DNS サーバーを設定したら解決した。
+> 実施中に浮かんだ疑問：`curl -fsSLO https://raw.githubusercontent.com/...` で `curl: (6) Could not resolve host: raw.githubusercontent.com` が発生。`/etc/resolv.conf` を見ると DNS サーバーが指定されていなかったので、Web 画面の「システム → DNS」で DNS サーバーを設定したら解決した。
 
 ## 結論
 
@@ -24,7 +25,8 @@ flowchart LR
   NSS -->|2. dns| RESOLV["/etc/resolv.conf の<br>nameserver に問い合わせ"]
 ```
 
-- アプリは名前を自分で解決せず、OS（glibc）に頼みます。OS は `/etc/nsswitch.conf` の `hosts:` 行の順に調べます。通常は `files dns` で、まず `/etc/hosts`、見つからなければ `/etc/resolv.conf` に書かれた DNS サーバーに問い合わせます。
+- アプリは名前を自分で解決せず、OS に頼みます。具体的には、**glibc**（GNU C Library）という、ほぼすべての Linux のプログラムが使っている共通の部品の中の `getaddrinfo()` という関数を呼びます。glibc は、ファイルを開く・メモリを確保する・名前を IP に変換するといった基本的な処理をまとめたライブラリで、Windows で言うと、アプリが共通で使う `kernel32.dll` や `ws2_32.dll` などのシステム DLL に当たります。curl も ping も ssh も、名前を引くときは同じ glibc の関数を使うので、名前の引き方はどのアプリでも同じになります。
+- glibc は `/etc/nsswitch.conf` の `hosts:` 行の順に調べます。通常は `files dns` で、まず `/etc/hosts`、見つからなければ `/etc/resolv.conf` に書かれた DNS サーバーに問い合わせます。
 - 今回は `/etc/resolv.conf` に `nameserver` が1行も無かったので、問い合わせ先が無く失敗しました。
 
 ### 確認には `getent hosts` を使う

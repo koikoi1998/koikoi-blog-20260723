@@ -7,7 +7,7 @@ tags: [linux, iproute2, troubleshooting]
 pubDate: 2026-12-13
 ---
 
-> 実施メモ（2026-12-13）より：`ip -br addr` と `ip addr` の使い分けがあれば教えてほしい。
+> 実施中に浮かんだ疑問：`ip -br addr` と `ip addr` の使い分けがあれば教えてほしい。
 
 ## 結論
 
