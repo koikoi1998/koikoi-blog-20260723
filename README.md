@@ -28,7 +28,13 @@
 
 進行中のハンズオンが終わってから、1本ずつ選ぶ。ここは候補を書き留めるだけで、カリキュラムにはしない。
 
-**まず CCNA の範囲を、暗記ではなく「作れる・直せる」状態にする。** 範囲は [CCNA 200-301 v2.0 の出題範囲](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf)（2027-02-03 開始）に合わせる。終わったら次の分野を決める。
+**まず CCNA の範囲を、暗記ではなく「作れる・直せる」状態にする。** 範囲は [CCNA 200-301 v2.0 の出題範囲](https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301_CCNA_v2.0_Exam_Topics_PDF.pdf)（2027-02-03 開始）に合わせる。終わったら CCNP 相当の範囲に進む。
+
+試験の合格ではなく実務力が目的なので、機器の操作と仕組みの両方を扱う：
+
+- **Cisco IOS**（Proxmox 上の仮想ラボ CML-Free）：スイッチ・ルーターの設定と `show` での切り分け。STP・EtherChannel・HSRP・L2 セキュリティなど、Linux では現場と同じ形で再現しにくいもの。
+- **Linux**（VM・Linux Bridge・tcpdump）：パケットの中身を見て仕組みを理解する。サーバー側の設定。
+- CML が動かない場合は、操作が Cisco に近い FRRouting を Linux で使う。
 
 | テーマ | v2.0 の項目 | 状態 |
 |---|---|---|
