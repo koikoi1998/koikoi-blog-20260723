@@ -2,7 +2,7 @@
 title: "Cisco IOSの基本操作：VLANのネットワークを作り、SSHで管理する"
 description: "前回 Linux で作った VLAN の構成を Cisco のルーターとスイッチで作り直し、SSH での管理・設定の保存・show コマンドでの切り分けまでを行う"
 kind: handson
-status: todo
+status: doing
 env: [proxmox]
 tags: [network, cisco, ios, vlan, ssh, troubleshooting, cml]
 pubDate: 2026-12-20
@@ -125,8 +125,8 @@ blkid /var/lib/vz/template/iso/refplat*.iso
 ```
 
 ```
-ide2: local:iso/refplat-xxxxxxxx.iso,media=cdrom,size=...
-/var/lib/vz/template/iso/refplat-xxxxxxxx.iso: ... TYPE="iso9660"
+scsi1: local:iso/refplat-xxxxxxxx.iso,media=cdrom,size=...
+/var/lib/vz/template/iso/refplat-xxxxxxxx.iso: ... LABEL="REFPLAT" TYPE="iso9660"
 ```
 
 `blkid` で何も表示されない場合は、ISO が途中で切れている可能性があるので、ダウンロードとアップロードをやり直します。
@@ -148,23 +148,25 @@ ISO からイメージがコピーされます（約10分）。コピーが終�
 
 **ISO が見つからないと表示されたとき**
 
-`Please attach the reference platform image DVD / ISO` の画面を開いたまま、ISO を別のドライブ（SCSI）として取り付け直します。SCSI は、VM を動かしたまま取り付けられます。
+`qm config 9100 | grep cdrom` の行が `ide2` で始まっていないかを確認します。**CML の初期設定は、IDE の CD/DVD ドライブに入れた ISO を見つけられませんでした。** ISO が正常でも、`Retry` では進みません。VM を停止し、SCSI のドライブに付け替えます。
 
-**① Proxmox の Shell**
+**Proxmox の Shell**
 
 ```bash
-# ISO を SCSI の CD/DVD ドライブとして取り付ける
+# CML を停止する（60秒で止まらなければ強制的に止める）
+qm shutdown 9100 --timeout 60 --forceStop 1
+# IDE の CD/DVD ドライブを外す（ISO ファイルは消えない）
+qm set 9100 --delete ide2
+# 同じ ISO を SCSI のドライブとして付ける
 qm set 9100 --scsi1 "local:iso/$(basename /var/lib/vz/template/iso/refplat*.iso),media=cdrom"
-# 取り付けられたか確認する（scsi1 の行が増えている）
+# scsi1 の行だけが表示されることを確認する
 qm config 9100 | grep cdrom
+# 起動して、初期設定を最初からやり直す
+qm start 9100
 ```
 
-**② CML のコンソール**
-
-10秒ほど待って `Retry` を押します。コピーの画面や次の設定画面に進めば成功です。先の画面まで進んでいる場合は、`Back` でこの画面まで戻ってから `Retry` を押します。
-
 <details>
-<summary>Retry でも見つからないとき・初期設定を終えてしまったとき</summary>
+<summary>それでも見つからないとき・初期設定を終えてしまったとき</summary>
 
 `Continue anyway` で初期設定を最後まで進め、あとからコピーします。コピーするまで、R1 も SW1 も起動できません。
 

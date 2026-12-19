@@ -34,11 +34,12 @@ VMDKS=("$WORK"/*.vmdk)
 
 # ---------- 3. VM ----------
 # --cpu host：CPU の仮想化機能を VM に見せる / --bios ovmf：CML は UEFI で起動する
+# ISO は SCSI（scsi1）に付ける。IDE（ide2）に付けると、CML の初期設定で見つからなかった
 echo "VM $CML_ID ($CML_NAME) を作成"
 qm create "$CML_ID" --name "$CML_NAME" --ostype l26 --cpu host --cores "$CORES" --memory "$MEMORY" --balloon 0 \
   --bios ovmf --efidisk0 "$DISK_STORAGE:0,efitype=4m,pre-enrolled-keys=0" \
   --scsihw virtio-scsi-pci --net0 "virtio,bridge=$BRIDGE" \
-  --ide2 "$ISO_STORAGE:iso/$(basename "${ISOS[0]}"),media=cdrom" >/dev/null
+  --scsi1 "$ISO_STORAGE:iso/$(basename "${ISOS[0]}"),media=cdrom" >/dev/null
 echo "ディスクを取り込んでいます（数分かかる）..."
 qm set "$CML_ID" --scsi0 "$DISK_STORAGE:0,import-from=${VMDKS[0]}" --boot order=scsi0
 echo "完了。VM $CML_ID を起動し、「コンソール」で初期設定を進めてください。"
