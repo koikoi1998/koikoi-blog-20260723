@@ -2,10 +2,11 @@
 title: "VLANでスイッチを分割し、トランクの中身を見る"
 description: "1台の仮想スイッチを VLAN で2つに分け、トランクポートを流れるタグを tcpdump で見る。最後に、サーバー側からは同じに見える障害を自分で切り分ける"
 kind: handson
-status: todo
+status: doing
 env: [proxmox]
 tags: [network, vlan, trunk, troubleshooting, tcpdump, proxmox]
 pubDate: 2026-12-19
+updatedDate: 2026-12-20
 ---
 
 [最初のハンズオン](/handson/202612-linux-router-basics)では、スイッチを2つ用意してネットワークを分けました。実際の現場では、スイッチを増やす代わりに、**1台のスイッチを VLAN で分割します**。今回は、その VLAN を自分で設定し、ケーブルの中を流れる「タグ」を目で見ます。
@@ -420,6 +421,8 @@ qm set 933 --net1 virtio=02:00:00:09:33:01,bridge=vmbr931,tag=20
 # ルーターのポートで、VLAN 10 と 20 を通す（; があるので引用符で囲む）
 qm set 931 --net1 "virtio=02:00:00:09:31:01,bridge=vmbr931,trunks=10;20"
 ```
+
+変更の前に `qm config 931 | grep ^net1` で今の値を表示し、`trunks` だけを直すと安全です。MAC アドレスを書き間違えると NIC の交換と同じ扱いになり、ルーターの eth1 が消えて VLAN 10 まで止まります（[補足：MAC アドレスを間違えたときに起きること](/handson/202612-vlan-trunk/notes/01-mac-mistake)）。
 
 現場での例：新しい VLAN を追加したとき、ESXi につながる物理スイッチのトランクに、その VLAN を許可し忘れた。**その VLAN のサーバー全部**がつながりません。
 
