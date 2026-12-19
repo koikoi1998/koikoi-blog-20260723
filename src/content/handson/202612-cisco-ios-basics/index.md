@@ -113,16 +113,71 @@ qm start 9100
 
 ### 準備3：CML の初期設定と動作確認
 
-Web 画面で VM 9100（cml）の「コンソール」を開くと、初期設定の画面が出ます。
+ルーターやスイッチのイメージが入った ISO は、`create-cml.sh` が VM の CD/DVD ドライブに取り付けています（物理サーバーに DVD を入れるのと同じです）。初期設定の前に、付いていることを確かめます。
 
-| 画面 | 入力すること |
+**Proxmox の Shell**
+
+```bash
+# CD/DVD ドライブに入っている ISO を確認する
+qm config 9100 | grep cdrom
+# ISO が壊れていないか確認する（TYPE="iso9660" か TYPE="udf" と出れば、ISO として読めている）
+blkid /var/lib/vz/template/iso/refplat*.iso
+```
+
+```
+ide2: local:iso/refplat-xxxxxxxx.iso,media=cdrom,size=...
+/var/lib/vz/template/iso/refplat-xxxxxxxx.iso: ... TYPE="iso9660"
+```
+
+`blkid` で何も表示されない場合は、ISO が途中で切れている可能性があるので、ダウンロードとアップロードをやり直します。
+
+**初期設定を進める**
+
+Web 画面で VM 9100（cml）の「コンソール」を開くと、青い初期設定の画面が出ます。Tab キーで項目やボタンを移動し、スペースキーでチェックを切り替え、Enter で決定します。画面の順番は版によって変わることがあり、**下の表に無い画面は初期値のまま進めます**。
+
+| 画面 | 選ぶこと・入力すること |
 |---|---|
 | 構成（出た場合） | Standalone |
+| `Please attach the reference platform image DVD / ISO` | **`Continue anyway` は選ばない。** 下の「ISO が見つからないと表示されたとき」へ |
+| `Select which optional services should be enabled` | **初期値のまま `Continue`。** `AuthRateLimiter`（ログインの連続失敗を制限する機能）だけにチェックが付いた状態にする。`OpenSSH`・`PATty`・`MCPServer` は今回使わない |
 | System administrator account | CML のサーバー自体を管理するユーザー。名前は `sysadmin`、パスワードは自分で決める |
 | Initial user account | **CML の画面と Tera Term で使うユーザー。** 名前は `admin`、パスワードは自分で決める |
 | Network | DHCP |
 
-続けて、ISO からイメージがコピーされます（約10分）。最後に、コンソールに表示される URL の IP が **＜CMLのIP＞** です。
+ISO からイメージがコピーされます（約10分）。コピーが終わったら、2分ほど待ってから `Continue` を押します。最後に、コンソールに表示される URL の IP が **＜CMLのIP＞** です。
+
+**ISO が見つからないと表示されたとき**
+
+`Please attach the reference platform image DVD / ISO` の画面を開いたまま、ISO を別のドライブ（SCSI）として取り付け直します。SCSI は、VM を動かしたまま取り付けられます。
+
+**① Proxmox の Shell**
+
+```bash
+# ISO を SCSI の CD/DVD ドライブとして取り付ける
+qm set 9100 --scsi1 "local:iso/$(basename /var/lib/vz/template/iso/refplat*.iso),media=cdrom"
+# 取り付けられたか確認する（scsi1 の行が増えている）
+qm config 9100 | grep cdrom
+```
+
+**② CML のコンソール**
+
+10秒ほど待って `Retry` を押します。コピーの画面や次の設定画面に進めば成功です。先の画面まで進んでいる場合は、`Back` でこの画面まで戻ってから `Retry` を押します。
+
+<details>
+<summary>Retry でも見つからないとき・初期設定を終えてしまったとき</summary>
+
+`Continue anyway` で初期設定を最後まで進め、あとからコピーします。コピーするまで、R1 も SW1 も起動できません。
+
+1. `https://＜CMLのIP＞:9090`（CML のサーバーの管理画面）を開き、`sysadmin` でログインする（`admin` では入れない）
+2. 管理者権限が制限されているという表示が出たら、解除してパスワードを入れる
+3. 左の「CML2」を開き、「Maintenance」の「Copy Refplat ISO」を広げて、ボタンを押す
+4. 終わるまで画面を閉じずに待つ（数分から、長いと1時間以上）
+
+失敗しても完了と表示されることがあるので、このあと R1 と SW1 が実際に起動するかで確かめます。
+
+</details>
+
+**CML の画面にログインして、機器を起動する**
 
 1. 作業PC のブラウザ（Chrome か Firefox）で `https://＜CMLのIP＞` を開く。証明書の警告は、自分で作ったサーバーなので続行する
 2. 作った `admin` でログインする。画面の下に `OK (FREE-TIER)` と出ていればよい。ライセンスの登録は不要
