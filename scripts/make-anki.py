@@ -7,8 +7,9 @@
         public/anki/<lab-id>.apkg（サイトから iPhone の Safari でダウンロードし、AnkiMobile で開く）
 必要なもの: pip install genanki
 
-同じ問いのカードは、答えを直して作り直しても Anki 上で「更新」として取り込まれる
-（カードの ID を lab-id と問いの文から作っているため）。
+カードの ID は lab-id と表の行番号（1, 2, 3…）から作る。問いや答えの文を直して作り直しても、
+Anki 上では同じカードの「更新」として取り込まれ、復習の記録は残る。
+そのため、カードの並べ替えや途中の行の削除はしない（不要になったカードは、その行の中身を差し替える）。
 """
 import hashlib
 import html
@@ -68,10 +69,10 @@ def main():
 
     deck_id = 1_000_000_000 + int(hashlib.sha1(lab.encode()).hexdigest()[:7], 16)
     deck = genanki.Deck(deck_id, f"{DECK_ROOT}::{lab}")
-    for q, a in cards:
+    for n, (q, a) in enumerate(cards, start=1):
         deck.add_note(genanki.Note(
             model=MODEL, fields=[md_inline(q), md_inline(a), lab],
-            guid=genanki.guid_for(lab, q)))
+            guid=genanki.guid_for(lab, n)))
     out = ROOT / "public/anki" / f"{lab}.apkg"
     out.parent.mkdir(parents=True, exist_ok=True)
     genanki.Package(deck).write_to_file(str(out))

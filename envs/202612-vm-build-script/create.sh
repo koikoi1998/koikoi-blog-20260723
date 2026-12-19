@@ -25,7 +25,12 @@ for br in "$BR_A" "$BR_B"; do
   fi
 done
 
-# ---------- 3. ルーターの user-data（毎回作り直す） ----------
+# ---------- 3. ルーターの user-data（無ければ作る） ----------
+# 作り直すと中身が変わり（パスワードのハッシュは毎回違う値になる）、ルーターの次の起動で
+# cloud-init が初期設定をやり直してしまう。そのため、既にあればそのまま使う
+if [[ -f "$SNIPPET_DIR/$ROUTER_SNIPPET" ]]; then
+  echo "user-data: あり（そのまま使う）"
+else
 PW_HASH=$(openssl passwd -6 "$CI_PASSWORD")
 PUBKEY=$(cat "$SSH_PUBKEY_FILE")
 cat > "$SNIPPET_DIR/$ROUTER_SNIPPET" <<USERDATA
@@ -64,6 +69,7 @@ runcmd:
   - systemctl start qemu-guest-agent
 USERDATA
 echo "user-data: $SNIPPET_DIR/$ROUTER_SNIPPET を作成"
+fi
 
 # ---------- 4. VM（既にあればスキップ） ----------
 # new_vm <VMID> <名前>：VM が無ければテンプレートからクローンして成功(0)を返す。既にあれば失敗(1)を返す

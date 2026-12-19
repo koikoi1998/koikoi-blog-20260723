@@ -2,10 +2,11 @@
 title: "VM の作成をスクリプトにする：前回のルーター環境を、1コマンドで・再起動しても消えない形で作る"
 description: "前回手で組んだルーターとクライアント2台を、qm コマンドを1つずつ打って作り、それを自分でスクリプトにまとめる。ルーターの転送と NAT は cloud-init の user-data で設定し、再起動しても消えないようにする"
 kind: handson
-status: todo
+status: doing
 env: [proxmox]
 tags: [proxmox, qm, cloud-init, bash, script, network]
 pubDate: 2026-12-16
+updatedDate: 2026-12-19
 ---
 
 [前回のハンズオン](/handson/202612-linux-router-basics)では、ダウンロードしたスクリプトで VM を作り、ルーターの転送と NAT をコマンドで手で設定しました。今回は次の2つを自分でできるようにします。
@@ -212,7 +213,6 @@ chpasswd:
   expire: False
 users:
   - default
-package_upgrade: false
 ```
 
 `qm cloudinit dump 922 network`：
@@ -241,7 +241,7 @@ config:
 - `qm clone` は、テンプレートの**ディスクの差分だけを持つ VM**（リンククローン）を作ります。`scsi0` の `base-9000-disk-0/vm-922-disk-0` は「base-9000-disk-0 を元にした vm-922-disk-0」という意味です。だから数秒で終わります。
 - `--ciuser` などの値は、**VM の設定（`/etc/pve/qemu-server/922.conf`）に書かれるだけ**で、この時点では VM の中には何も起きていません。VM を起動するときに、Proxmox がこの設定から user-data・network-config を作り、cloud-init ドライブ（`ide2`）に入れて VM に渡します。`qm cloudinit dump` は、その**渡す予定の中身**を表示するコマンドです。
 - `--ipconfig0` の `gw=` が、network-config の `gateway` になっています。前回はわざと付けませんでしたが、今回は最初から付けておきます。DNS サーバー（`nameserver`）は指定していませんが、**Proxmox ホストの DNS 設定が自動で使われます**。
-- `--ciupgrade 0` は、user-data の `package_upgrade: false` になっています。この時点ではルーターがまだ無く、A はインターネットに出られないので、初回起動時のパッケージ更新をやめて起動を速くしています。
+- `--ciupgrade 0` にすると、user-data から `package_upgrade: true` の行が無くなります（cloud-init は、指定が無ければパッケージを更新しません）。この時点ではルーターがまだ無く、A はインターネットに出られないので、初回起動時のパッケージ更新をやめて起動を速くしています。
 - Proxmox が作る user-data で設定できるのは、**ユーザー・パスワード・鍵・パッケージ更新の有無くらい**です。ルーターの転送や NAT のような「OS の中の設定」は書けません。そこで Step 2 では user-data を自分で書きます。
 
 ## Step 2：ルーターの設定を user-data に書いて、ルーターを作る
@@ -458,7 +458,12 @@ for br in "$BR_A" "$BR_B"; do
   fi
 done
 
-# ---------- 3. ルーターの user-data（毎回作り直す） ----------
+# ---------- 3. ルーターの user-data（無ければ作る） ----------
+# 作り直すと中身が変わり（パスワードのハッシュは毎回違う値になる）、ルーターの次の起動で
+# cloud-init が初期設定をやり直してしまう。そのため、既にあればそのまま使う
+if [[ -f "$SNIPPET_DIR/$ROUTER_SNIPPET" ]]; then
+  echo "user-data: あり（そのまま使う）"
+else
 PW_HASH=$(openssl passwd -6 "$CI_PASSWORD")
 PUBKEY=$(cat "$SSH_PUBKEY_FILE")
 cat > "$SNIPPET_DIR/$ROUTER_SNIPPET" <<USERDATA
@@ -497,6 +502,7 @@ runcmd:
   - systemctl start qemu-guest-agent
 USERDATA
 echo "user-data: $SNIPPET_DIR/$ROUTER_SNIPPET を作成"
+fi
 
 # ---------- 4. VM（既にあればスキップ） ----------
 # new_vm <VMID> <名前>：VM が無ければテンプレートからクローンして成功(0)を返す。既にあれば失敗(1)を返す
@@ -614,7 +620,7 @@ ping -c 3 192.168.10.10
 ```
 ブリッジ vmbr921: あり
 ブリッジ vmbr922: あり
-user-data: /var/lib/vz/snippets/lab-202612-vm-build-script-router.yaml を作成
+user-data: あり（そのまま使う）
 VM 921 (lab-router): あり（スキップ）
 VM 922 (lab-client-a): あり（スキップ）
 VM 923 (lab-client-b): 作成
@@ -633,7 +639,7 @@ Step 1・2 で手で作ったものはスキップされ、**足りない lab-cl
 |---|---|---|
 | 1. 前提の確認 | パスワードが初期値のまま、公開鍵が無い、テンプレートが無い、snippets が無効、のどれかなら**何も作らずに**止まる | 準備1・2 で目で確かめたこと |
 | 2. 内部ブリッジ | 無ければ作る。あれば「あり」と表示するだけ | Step 1 の `ip link add` |
-| 3. ルーターの user-data | vars.sh の値から作り直す。内側の `<<USERDATA` は `'` で囲んでいないので、`$CI_USER` などが値に置き換わる | Step 2 の `cat > ... <<EOF` |
+| 3. ルーターの user-data | 無ければ vars.sh の値から作る。あればそのまま使う（理由は Step 4）。内側の `<<USERDATA` は `'` で囲んでいないので、`$CI_USER` などが値に置き換わる | Step 2 の `cat > ... <<EOF` |
 | 4. VM | `new_vm` 関数で「無ければクローンしてタグを付ける」。作ったときだけ、続けて `qm set` で設定する | Step 1・2 の `qm clone`・`qm set` |
 | 5. 起動 | 止まっているものだけ `qm start` する | `qm start` |
 | 6. 待つ | ゲストエージェントが応答するまで5秒おきに確かめる（＝ルーターの初期設定が終わった合図） | Web 画面で IP が出るのを待っていたこと |
@@ -693,7 +699,8 @@ A からの ping は、B にもインターネットにも届きます。
 ### 何が起きているか
 
 - 再起動のたびに、`systemd-sysctl` サービスが `/etc/sysctl.d/` のファイルを読んで `ip_forward = 1` を設定し、`nftables` サービスが `/etc/nftables.conf` を読み込んで NAT のルールを入れています。
-- cloud-init 自体は**2回目の起動では user-data を実行し直していません**（instance-id が同じなので、初期設定済みと判断する）。設定が残っているのは、cloud-init が初回に書いたファイルを、OS が起動のたびに読んでいるからです。この区別は、設定が効かないときの切り分けで効いてきます。「cloud-init が動いていない」のか、「cloud-init は動いたが、書いたファイルが読まれていない」のかで、見る場所が違います。
+- cloud-init 自体は**2回目の起動では user-data を実行し直していません**（instance-id が同じなので、初期設定済みと判断する）。
+- ただし Proxmox は、**instance-id を user-data と network-config の中身から計算しています**（中身のハッシュ値）。user-data のファイルを書き換えると instance-id が変わり、次に Proxmox から起動したとき（`qm start`・`qm reboot`）に、cloud-init は「新しい VM」と判断して初期設定をやり直します。create.sh が、user-data が既にあれば作り直さないのはこのためです（パスワードのハッシュは毎回違う値になるので、作り直すだけで中身が変わってしまいます）。設定が残っているのは、cloud-init が初回に書いたファイルを、OS が起動のたびに読んでいるからです。この区別は、設定が効かないときの切り分けで効いてきます。「cloud-init が動いていない」のか、「cloud-init は動いたが、書いたファイルが読まれていない」のかで、見る場所が違います。
 
 ## Step 5：全部消して、1コマンドで作り直す
 
