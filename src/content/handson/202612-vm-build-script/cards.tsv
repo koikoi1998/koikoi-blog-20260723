@@ -1,0 +1,10 @@
+Proxmox VE の `qm` コマンドは何の略で、何を操作するコマンド？	QEMU/KVM Virtual Machine Manager の略。Proxmox 専用で、VM の作成・設定・起動・停止・削除ができる。コンテナは `pct`、ストレージは `pvesm`
+Proxmox VE で、テンプレート（VMID 9000）から VMID 922 の VM を作り、cloud-init のユーザーと IP を設定して起動する、という流れで使う qm のコマンドを順に3つ挙げると？	`qm clone 9000 922 --name 名前` → `qm set 922 --ciuser ... --ipconfig0 ip=...,gw=...` → `qm start 922`
+Proxmox VE で、Web 画面で作った VM の設定が `qm set` のどのオプションに当たるかを調べるには、何を実行する？	`qm config <VMID>`。表示される項目名（`net0`・`ipconfig0`・`ciuser` など）が、そのまま `qm set` のオプション名になっている
+Linux の VM で使う cloud-init と user-data は、それぞれ何？ Windows で言うと何に当たる？	cloud-init は VM の中で初回起動時に動くプログラム、user-data はそのプログラムへの指示書（ファイル）。Windows のセットアップ（sysprep 後の初回起動）と応答ファイル（unattend.xml）の関係
+Proxmox VE で VM に `--cicustom "user=local:snippets/xxx.yaml"` を設定すると、`--ciuser`・`--sshkeys` で設定した値はどうなる？	使われなくなる。Proxmox が作る user-data が、指定したファイルに丸ごと置き換わるため。足したいだけなら `--cicustom "vendor=..."`（vendor-data）を使う
+Proxmox VE で自分の cloud-init 設定ファイルを `local:snippets/xxx.yaml` として使うには、ストレージ `local` で何をしておく必要がある？	ストレージの content に snippets を追加する（`pvesm set local --content <元の値>,snippets`）。置き換えなので元の値も並べる。ファイルは `/var/lib/vz/snippets/` に置く
+Ubuntu のルーター（nftables で NAT）で、`sysctl -w net.ipv4.ip_forward=1` と `nft add` で入れた設定は再起動で消える。再起動後も残すには、それぞれどこに書く？	転送は `/etc/sysctl.d/` の下のファイル（例：`90-lab-router.conf`）、NAT は `/etc/nftables.conf` に書き、nftables サービスを有効（`systemctl enable nftables`）にする
+Proxmox VE の cloud-init で、VM の user-data（`--cicustom` のファイルや `--ciuser` の値）を変えてから `qm reboot` すると、VM の中の cloud-init はどう動く？	初期設定をすべてやり直す。Proxmox は instance-id を user-data と network-config の中身のハッシュから作るので、中身が変わると新しい VM と判断される（SSH のホスト鍵も作り直される）
+「VM が既にあればスキップ」という作りの VM 作成スクリプトを、clone の直後（設定の前）に Ctrl+C で止めてから再実行すると、何が問題になる？	設定されていない VM もスキップされ、テンプレートの設定のまま起動される。あるべき状態と比べて違うところを直す、毎回設定する、中途半端なら作り直す、などで防ぐ
+Proxmox VE の VM に qemu-guest-agent を入れ、`--agent 1` を設定すると何ができるようになる？ VMware では何に当たる？	Proxmox が VM の中の情報を取れるようになり、Web 画面の「概要」に VM の IP が表示される。`qm agent <VMID> ping` で応答も確かめられる。VMware Tools に当たる
