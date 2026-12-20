@@ -47,6 +47,7 @@ nodes:
        spanning-tree bpduguard enable
       !
       line con 0
+       exec-character-bits 8
        exec-timeout 0 0
        logging synchronous
       end
@@ -116,6 +117,7 @@ nodes:
        spanning-tree bpduguard enable
       !
       line con 0
+       exec-character-bits 8
        exec-timeout 0 0
        logging synchronous
       end
@@ -172,6 +174,7 @@ nodes:
        shutdown
       !
       line con 0
+       exec-character-bits 8
        exec-timeout 0 0
        logging synchronous
       end

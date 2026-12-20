@@ -65,6 +65,8 @@ qm start 9100
 
 PC のユーザー名とパスワードは、どちらも `cisco` です。
 
+> `!` で始まる行は IOS のコメントです。日本語のコメントは、コンソールに貼ると文字化けすることがあります。**貼り付けた後にプロンプトを見て、`SW1(config)#` のはずが `SW1#` に戻っているなど、途中で設定モードから抜けていたら**、`configure terminal` からやり直し、`!` の行を除いて貼り付けます。
+
 ## Step 1：STP が止めているポートを見つける
 
 ### やること
@@ -72,7 +74,9 @@ PC のユーザー名とパスワードは、どちらも `cisco` です。
 **SW1・SW2・SW3 のそれぞれ**
 
 ```
+! 特権モードに入る（プロンプトが > から # に変わる）
 enable
+! VLAN 10 のルートブリッジと、各ポートの役割を表示する
 show spanning-tree vlan 10
 ```
 
@@ -136,20 +140,24 @@ VLAN 10 は SW1 を中心にします。SW1 が故障したら SW2 が引き継�
 **① SW1**
 
 ```
+! 設定モードに入る
 configure terminal
+! VLAN 10 の優先順位を 4096 にする（小さいほどルートになりやすい。4096 の倍数）
 spanning-tree vlan 10 priority 4096
+! 特権モードまで一気に戻る
 end
 ```
 
 **② SW2**
 
 ```
+! 設定モードに入る
 configure terminal
+! VLAN 10 の優先順位を 8192 にする（小さいほどルートになりやすい。4096 の倍数）
 spanning-tree vlan 10 priority 8192
+! 特権モードまで一気に戻る
 end
 ```
-
-- `spanning-tree vlan 10 priority`：小さいほどルートになりやすい。4096 の倍数で指定する
 
 **ここからは自分で組み立てます。** VLAN 20 は逆に、**SW2 をルート、SW1 を控え**にしてください。できたら `show spanning-tree vlan 20` で確かめます。
 
@@ -159,16 +167,22 @@ end
 **SW2**
 
 ```
+! 設定モードに入る
 configure terminal
+! VLAN 20 の優先順位を 4096 にする（小さいほどルートになりやすい。4096 の倍数）
 spanning-tree vlan 20 priority 4096
+! 特権モードまで一気に戻る
 end
 ```
 
 **SW1**
 
 ```
+! 設定モードに入る
 configure terminal
+! VLAN 20 の優先順位を 8192 にする（小さいほどルートになりやすい。4096 の倍数）
 spanning-tree vlan 20 priority 8192
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -188,10 +202,15 @@ ping 192.168.10.10
 **② SW2**
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/0 の設定モードに入る
 interface Ethernet0/0
+! IF を止める
  shutdown
+! 特権モードまで一気に戻る
 end
+! VLAN 10 のルートブリッジと、各ポートの役割を表示する
 show spanning-tree vlan 10
 ```
 
@@ -200,9 +219,13 @@ show spanning-tree vlan 10
 **③ SW2**（元に戻す）
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/0 の設定モードに入る
 interface Ethernet0/0
+! IF を有効にする
  no shutdown
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -232,16 +255,19 @@ PC やサーバーをつなぐポートは、ループの確認を待たずに�
 **SW1**
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/3 の設定モードに入る
 interface Ethernet0/3
+! ループの確認を待たず、すぐに通信できるようにする
  spanning-tree portfast
+! このポートに BPDU が届いたら、ポートを止める
  spanning-tree bpduguard enable
+! 特権モードまで一気に戻る
 end
+! PortFast が有効になったか確認する
 show spanning-tree interface Ethernet0/3 portfast
 ```
-
-- `spanning-tree portfast`：ループの確認を待たず、すぐに通信できるようにする
-- `spanning-tree bpduguard enable`：このポートに BPDU が届いたら、ポートを止める
 
 ループの原因になるという警告が表示されます。端末用のポートなので、問題ありません。
 
@@ -253,10 +279,15 @@ show spanning-tree interface Ethernet0/3 portfast
 **SW2**
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/3 の設定モードに入る
 interface Ethernet0/3
+! ループの確認を待たず、すぐに通信できるようにする
  spanning-tree portfast
+! このポートに BPDU が届いたら、ポートを止める
  spanning-tree bpduguard enable
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -283,20 +314,25 @@ VLAN0010            enabled
 **SW1**
 
 ```
+! 設定モードに入る
 configure terminal
+! 束ねた後の、論理的な1つの IF を作る
 interface Port-channel1
+! どこにつながっているかをメモとして残す
  description to SW2
+! タグの方式を 802.1Q にする
  switchport trunk encapsulation dot1q
+! トランクポートにする
  switchport mode trunk
+! 2つのポートをまとめて設定する
 interface range Ethernet0/0 - 1
+! Port-channel1 のメンバーにし、LACP で相手に呼びかける
  channel-group 1 mode active
+! 特権モードまで一気に戻る
 end
+! 束の状態と、メンバーのポートを表示する
 show etherchannel summary
 ```
-
-- `interface Port-channel1`：束ねた後の、論理的な1つの IF を作る
-- `interface range Ethernet0/0 - 1`：2つのポートをまとめて設定する
-- `channel-group 1 mode active`：Port-channel1 のメンバーにし、LACP で相手に呼びかける
 
 **この時点で `show etherchannel summary` のポートの横に付いている文字をメモします。** SW2 は、まだ束ねる設定をしていません。
 
@@ -308,13 +344,21 @@ show etherchannel summary
 **SW2**
 
 ```
+! 設定モードに入る
 configure terminal
+! 束ねた後の、論理的な1つの IF を作る
 interface Port-channel1
+! どこにつながっているかをメモとして残す
  description to SW1
+! タグの方式を 802.1Q にする
  switchport trunk encapsulation dot1q
+! トランクポートにする
  switchport mode trunk
+! 2つのポートをまとめて設定する
 interface range Ethernet0/0 - 1
+! Port-channel1 のメンバーにし、LACP で相手に呼びかける
  channel-group 1 mode active
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -323,7 +367,9 @@ end
 両側ができたら、SW2 で確認します。
 
 ```
+! 束の状態と、メンバーのポートを表示する
 show etherchannel summary
+! VLAN 10 のルートブリッジと、各ポートの役割を表示する
 show spanning-tree vlan 10
 ```
 
@@ -415,8 +461,11 @@ SW3 に `spanning-tree vlan 20 priority 0` が設定されていました。SW2 
 **SW3**
 
 ```
+! 設定モードに入る
 configure terminal
+! VLAN 20 の優先順位を初期値（32768）に戻す
 no spanning-tree vlan 20 priority
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -432,9 +481,13 @@ SW2 の `Ethernet0/1` に `channel-group` がありませんでした。SW1 の 
 **SW2**
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/1 の設定モードに入る
 interface Ethernet0/1
+! Port-channel1 のメンバーにし、LACP で相手に呼びかける
  channel-group 1 mode active
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -450,11 +503,17 @@ SW3 の `Ethernet0/0` に BPDU Guard が設定されていました。SW1 から
 **SW3**
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/0 の設定モードに入る
 interface Ethernet0/0
+! BPDU Guard を外す
  no spanning-tree bpduguard enable
+! IF を止める
  shutdown
+! IF を有効にする
  no shutdown
+! 特権モードまで一気に戻る
 end
 ```
 

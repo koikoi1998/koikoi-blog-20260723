@@ -37,6 +37,7 @@ nodes:
        switchport access vlan 10
       !
       line con 0
+       exec-character-bits 8
        exec-timeout 0 0
        logging synchronous
       end
@@ -97,6 +98,7 @@ nodes:
        switchport access vlan 10
       !
       line con 0
+       exec-character-bits 8
        exec-timeout 0 0
        logging synchronous
       end
@@ -151,6 +153,7 @@ nodes:
        shutdown
       !
       line con 0
+       exec-character-bits 8
        exec-timeout 0 0
        logging synchronous
       end

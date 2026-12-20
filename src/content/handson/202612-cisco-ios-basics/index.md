@@ -206,24 +206,23 @@ consoles> open /ios-basics/R1/0
 **R1**
 
 ```
+! 特権モードに入る（プロンプトが > から # に変わる）
 enable
+! IF の一覧と状態を表示する
 show ip interface brief
+! 設定モードに入る
 configure terminal
+! Ethernet0/0 の設定モードに入る
 interface Ethernet0/0
+! 特権モードまで一気に戻る
 end
+! 今動いている設定を表示する（スペースで次のページ、q で終了）
 show running-config
 ```
 
-- `enable`：特権モードに入る（プロンプトが > から # に変わる）
-- `show ip interface brief`：IF の一覧と状態を表示する
-- `configure terminal`：設定モードに入る
-- `interface Ethernet0/0`：IF の設定モードに入る
-- `end`：特権モードまで一気に戻る
-- `show running-config`：今動いている設定を表示する（スペースで次のページ、q で終了）
-
 続けて `show ip ?` を手で打ちます。`?` を打った時点で、続きに使えるコマンドの一覧が表示されます。
 
-> **IOS のコンソールには、日本語を貼り付けません。** IOS のコメントは `!` で始まる行ですが、日本語を含むと文字が化けて、設定モードから抜けるなどの意図しない操作になることがあります。
+> `!` で始まる行は IOS のコメントです。日本語のコメントは、コンソールに貼ると文字化けすることがあります。**貼り付けた後にプロンプトを見て、`R1(config)#` のはずが `R1#` に戻っているなど、途中で設定モードから抜けていたら**、`configure terminal` からやり直し、`!` の行を除いて貼り付けます。
 
 ### 期待される結果
 
@@ -255,46 +254,66 @@ Ethernet0/1            unassigned      YES manual administratively down down
 **① SW1**
 
 ```
+! 特権モードに入る（プロンプトが > から # に変わる）
 enable
+! 設定モードに入る
 configure terminal
+! VLAN 10 を作る
 vlan 10
+! VLAN に名前を付ける
  name CLIENT-A
+! VLAN 20 を作る
 vlan 20
+! VLAN に名前を付ける
  name CLIENT-B
+! VLAN 99 を作る
 vlan 99
+! VLAN に名前を付ける
  name MGMT
+! Ethernet0/1 の設定モードに入る
 interface Ethernet0/1
+! どこにつながっているかをメモとして残す
  description to PC-A
+! アクセスポートにする
  switchport mode access
+! 所属する VLAN を 10 にする
  switchport access vlan 10
+! Ethernet0/0 の設定モードに入る
 interface Ethernet0/0
+! どこにつながっているかをメモとして残す
  description to R1
+! タグの方式を 802.1Q にする
  switchport trunk encapsulation dot1q
+! 通す VLAN を 10,20,99 だけにする
  switchport trunk allowed vlan 10,20,99
+! トランクポートにする
  switchport mode trunk
+! 特権モードまで一気に戻る
 end
 ```
-
-- `vlan 10`：VLAN を3つ作る
-- `interface Ethernet0/1`：PC-A のポートを、VLAN 10 のアクセスポートにする
-- `interface Ethernet0/0`：R1 へのポートを、VLAN 10・20・99 を通すトランクにする
 
 **② R1**
 
 ```
+! 特権モードに入る（プロンプトが > から # に変わる）
 enable
+! 設定モードに入る
 configure terminal
+! Ethernet0/0 の設定モードに入る
 interface Ethernet0/0
+! どこにつながっているかをメモとして残す
  description to SW1
+! IF を有効にする
  no shutdown
+! VLAN 10 用のサブインターフェースを作る
 interface Ethernet0/0.10
+! タグ 10 のフレームを受け持つ（IP より先に設定する）
  encapsulation dot1Q 10
+! IP アドレスを付ける
  ip address 192.168.10.1 255.255.255.0
+! 特権モードまで一気に戻る
 end
 ```
-
-- `interface Ethernet0/0`：物理 IF を有効にする（IP は付けない）
-- `interface Ethernet0/0.10`：VLAN 10 用のサブインターフェースを作る
 
 PC-A で `ping -c 2 192.168.10.1` が通れば成功です。**ポートを設定した直後は、30秒ほど届きません。** スイッチがループが無いかを確かめている時間なので、少し待ってから試します。
 
@@ -306,21 +325,32 @@ PC-A で `ping -c 2 192.168.10.1` が通れば成功です。**ポートを設�
 **SW1**
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/2 の設定モードに入る
 interface Ethernet0/2
+! どこにつながっているかをメモとして残す
  description to PC-B
+! アクセスポートにする
  switchport mode access
+! 所属する VLAN を 20 にする
  switchport access vlan 20
+! 特権モードまで一気に戻る
 end
 ```
 
 **R1**
 
 ```
+! 設定モードに入る
 configure terminal
+! VLAN 20 用のサブインターフェースを作る
 interface Ethernet0/0.20
+! タグ 20 のフレームを受け持つ（IP より先に設定する）
  encapsulation dot1Q 20
+! IP アドレスを付ける
  ip address 192.168.20.1 255.255.255.0
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -333,24 +363,22 @@ end
 **① SW1**
 
 ```
+! VLAN と、所属するアクセスポートの一覧を表示する
 show vlan brief
+! トランクポートと、通している VLAN を表示する
 show interfaces trunk
+! どのポートの先に、どの MAC アドレスがいるかを表示する
 show mac address-table
 ```
-
-- `show vlan brief`：VLAN と、所属するアクセスポートの一覧
-- `show interfaces trunk`：トランクポートと、通している VLAN
-- `show mac address-table`：どのポートの先に、どの MAC アドレスがいるか
 
 **② R1**
 
 ```
+! ルーティングテーブルを表示する
 show ip route
+! ARP テーブルを表示する
 show ip arp
 ```
-
-- `show ip route`：ルーティングテーブル
-- `show ip arp`：ARP テーブル
 
 ### 期待される結果
 
@@ -401,29 +429,35 @@ C        192.168.20.0/24 is directly connected, Ethernet0/0.20
 **SW1**
 
 ```
+! 設定モードに入る
 configure terminal
+! スイッチ自身の IP を付ける仮想の IF（SVI）に入る
 interface Vlan99
+! IP アドレスを付ける
  ip address 192.168.99.2 255.255.255.0
+! IF を有効にする
  no shutdown
+! 別のネットワークへ返事をするためのデフォルトルートを書く
 ip route 0.0.0.0 0.0.0.0 192.168.99.1
+! SSH の鍵の名前に使うドメイン名を決める（鍵を作る前に必要）
 ip domain name lab.local
+! SSH でログインするユーザーを作る
 username admin secret LabUser-2026
+! 特権モードに入るためのパスワードを決める
 enable secret LabEnable-2026
+! リモート接続（vty）の設定に入る
 line vty 0 4
+! 機器に登録したユーザーで認証する
  login local
+! リモート接続を SSH だけに限る
  transport input ssh
+! 特権モードまで一気に戻る
 end
+! SSH の鍵を作る（特権モードで実行する）
 crypto key generate rsa general-keys modulus 2048
+! SSH が有効か確認する（SSH Enabled と出る）
 show ip ssh
 ```
-
-- `interface Vlan99`：スイッチ自身の IP を、VLAN 99 に付ける
-- `ip route 0.0.0.0 0.0.0.0 192.168.99.1`：別のネットワークへ返事をするためのデフォルトルート
-- `ip domain name lab.local`：SSH の鍵の名前に使うドメイン名（鍵を作る前に必要）
-- `username admin secret LabUser-2026`：ログイン用のユーザーと、特権モードのパスワード
-- `line vty 0 4`：リモート接続（vty）は SSH だけを許可し、作ったユーザーで認証する
-- `crypto key generate rsa general-keys modulus 2048`：SSH の鍵を作る（特権モードで実行する）
-- `show ip ssh`：SSH が有効か確認する（SSH Enabled と出る）
 
 **ここからは自分で組み立てます。** R1 にも次の2つを設定してください。
 
@@ -434,17 +468,29 @@ show ip ssh
 <summary>答えを見る（自分で打ってから開く）</summary>
 
 ```
+! 設定モードに入る
 configure terminal
+! VLAN 99 用のサブインターフェースを作る
 interface Ethernet0/0.99
+! タグ 99 のフレームを受け持つ（IP より先に設定する）
  encapsulation dot1Q 99
+! IP アドレスを付ける
  ip address 192.168.99.1 255.255.255.0
+! SSH の鍵の名前に使うドメイン名を決める（鍵を作る前に必要）
 ip domain name lab.local
+! SSH でログインするユーザーを作る
 username admin secret LabUser-2026
+! 特権モードに入るためのパスワードを決める
 enable secret LabEnable-2026
+! リモート接続（vty）の設定に入る
 line vty 0 4
+! 機器に登録したユーザーで認証する
  login local
+! リモート接続を SSH だけに限る
  transport input ssh
+! 特権モードまで一気に戻る
 end
+! SSH の鍵を作る（特権モードで実行する）
 crypto key generate rsa general-keys modulus 2048
 ```
 
@@ -459,10 +505,9 @@ IOS には SSH のクライアントも入っているので、SW1 から R1 に
 **SW1**
 
 ```
+! R1 に SSH で接続する（exit で戻る）
 ssh -l admin 192.168.99.1
 ```
-
-- `ssh -l admin 192.168.99.1`：R1 に SSH で接続する（exit で戻る）
 
 パスワードは `LabUser-2026`、その後の `enable` では `LabEnable-2026` です。
 
@@ -472,7 +517,9 @@ ssh -l admin 192.168.99.1
 一度 SSH で接続した後に、R1 で鍵を作り直すと起きます。SW1 は、最初に接続したときの R1 の鍵を覚えていて、違う鍵になったので「別の機器にすり替わったかもしれない」と接続を止めています。鍵を作り直した覚えがあるなら、覚えている鍵を消してつなぎ直します。
 
 ```
+! 覚えている R1 の鍵を消す
 clear ip ssh pubkey server 192.168.99.1
+! R1 に SSH で接続する（exit で戻る）
 ssh -l admin 192.168.99.1
 ```
 
@@ -481,14 +528,15 @@ ssh -l admin 192.168.99.1
 つながったら、R1 の中で隣の機器を調べます。
 
 ```
+! 特権モードに入る（プロンプトが > から # に変わる）
 enable
+! 隣につながっている Cisco の機器を表示する
 show cdp neighbors
+! 隣の機器の IP や OS まで表示する
 show cdp neighbors detail
+! SSH を抜けて、元の機器に戻る
 exit
 ```
-
-- `show cdp neighbors`：隣につながっている Cisco の機器を表示する
-- `show cdp neighbors detail`：隣の機器の IP や OS まで表示する
 
 ### 期待される結果
 
@@ -516,25 +564,26 @@ IOS の設定は、**打った瞬間に反映されますが、保存はされ�
 **R1**
 
 ```
+! 今の設定を、起動時に読まれる設定として保存する
 copy running-config startup-config
 ```
-
-- `copy running-config startup-config`：今の設定を、起動時に読まれる設定として保存する
 
 `Destination filename [startup-config]?` と聞かれたら、そのまま Enter を押します。次に、**保存しない変更**を1つ加えます。
 
 ```
+! 設定モードに入る
 configure terminal
+! 目印として、仮想の IF を1つ作る
 interface Loopback0
+! IP アドレスを付ける
  ip address 10.0.0.1 255.255.255.255
+! 特権モードまで一気に戻る
 end
+! 動いている設定には入っている
 show running-config | section Loopback0
+! 起動時の設定には入っていない（何も表示されない）
 show startup-config | section Loopback0
 ```
-
-- `interface Loopback0`：目印として、仮想の IF を1つ作る
-- `show running-config | section Loopback0`：動いている設定には入っている
-- `show startup-config | section Loopback0`：起動時の設定には入っていない（何も表示されない）
 
 CML の画面で **R1 だけ**を「Stop」し、止まったら「Start」します（「Wipe」は保存した設定も消すので押しません）。起動したら `show ip interface brief` を見ます。
 
@@ -602,9 +651,13 @@ Linux では「ファイルに書いてから反映する」ことが多く、IO
 SW1 の `Ethernet0/1` が `shutdown` されていました。`show ip interface brief` で `administratively down` と表示されます。
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/1 の設定モードに入る
 interface Ethernet0/1
+! IF を有効にする
  no shutdown
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -618,9 +671,13 @@ end
 SW1 のトランクで、VLAN 20 が許可されていませんでした。`show interfaces trunk` の `Vlans allowed on trunk` が `10,99` になっています。
 
 ```
+! 設定モードに入る
 configure terminal
+! Ethernet0/0 の設定モードに入る
 interface Ethernet0/0
+! 今の許可リストに、VLAN 20 を追加する
  switchport trunk allowed vlan add 20
+! 特権モードまで一気に戻る
 end
 ```
 
@@ -634,8 +691,11 @@ end
 SW1 にデフォルトルートがありませんでした。`show ip route` で `Gateway of last resort is not set` と表示されます。PC-A からの ping は SW1 に届いていますが、SW1 は別のネットワークへの**返事の送り先**を知りません。同じネットワークの R1 には、直接返事ができるので届きます。
 
 ```
+! 設定モードに入る
 configure terminal
+! 別のネットワークへ返事をするためのデフォルトルートを書く
 ip route 0.0.0.0 0.0.0.0 192.168.99.1
+! 特権モードまで一気に戻る
 end
 ```
 
