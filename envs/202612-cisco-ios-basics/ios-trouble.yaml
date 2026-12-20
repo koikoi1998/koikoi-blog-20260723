@@ -66,7 +66,7 @@ nodes:
       no logging console
       no ip domain lookup
       vtp mode transparent
-      no ip routing
+      ip routing
       vlan 10
        name CLIENT-A
       vlan 20

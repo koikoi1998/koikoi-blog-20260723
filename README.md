@@ -40,7 +40,7 @@
 |---|---|---|
 | ルーティングの基本・ARP・NAT | 2.4 / 3.1 | 済（202612-linux-router-basics） |
 | VLAN・トランク・VLAN 間ルーティング | 2.1 / 2.2 | 済（202612-vlan-trunk） |
-| Cisco IOS の基本操作（SVI・SSH・設定の保存と転送・CDP/LLDP） | 2.1 / 2.3 / 2.4 / 4.1 / 4.2 | 作成済み・未着手（202612-cisco-ios-basics） |
+| Cisco IOS の基本操作（SVI・SSH・設定の保存と転送・CDP/LLDP） | 2.1 / 2.3 / 2.4 / 4.1 / 4.2 | 実施中（202612-cisco-ios-basics） |
 | STP と EtherChannel（LACP） | 2.1 / 2.5 | |
 | サブネット設計とスタティックルート（フローティング含む） | 1.3 / 3.1 / 3.2 | |
 | OSPF | 3.3 | |

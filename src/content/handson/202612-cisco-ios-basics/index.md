@@ -6,6 +6,7 @@ status: doing
 env: [proxmox]
 tags: [network, cisco, ios, vlan, ssh, troubleshooting, cml]
 pubDate: 2026-12-20
+updatedDate: 2026-12-20
 ---
 
 [前回のハンズオン](/handson/202612-vlan-trunk)では、VLAN とトランクを Linux のルーターと仮想スイッチで作りました。今回は**同じ構成を、Cisco のルーターとスイッチで作り直します**。仕組みはもう知っているので、新しく覚えるのは操作だけです。
@@ -205,23 +206,24 @@ consoles> open /ios-basics/R1/0
 **R1**
 
 ```
-! 特権モードに入る（プロンプトが > から # に変わる）
 enable
-! IF の一覧と状態を表示する
 show ip interface brief
-! 使えるコマンドを調べる（? は Enter を押さなくても表示される）
-show ip ?
-! 設定モードに入る
 configure terminal
-! IF の設定モードに入る
 interface Ethernet0/0
-! 特権モードまで一気に戻る
 end
-! 今動いている設定を表示する（スペースで次のページ、q で終了）
 show running-config
 ```
 
-`!` で始まる行は IOS のコメントです。そのまま貼り付けても何も起きません。ただし、`show ip ?` の行は貼り付けず、手で打ってください。
+- `enable`：特権モードに入る（プロンプトが > から # に変わる）
+- `show ip interface brief`：IF の一覧と状態を表示する
+- `configure terminal`：設定モードに入る
+- `interface Ethernet0/0`：IF の設定モードに入る
+- `end`：特権モードまで一気に戻る
+- `show running-config`：今動いている設定を表示する（スペースで次のページ、q で終了）
+
+続けて `show ip ?` を手で打ちます。`?` を打った時点で、続きに使えるコマンドの一覧が表示されます。
+
+> **IOS のコンソールには、日本語を貼り付けません。** IOS のコメントは `!` で始まる行ですが、日本語を含むと文字が化けて、設定モードから抜けるなどの意図しない操作になることがあります。
 
 ### 期待される結果
 
@@ -255,19 +257,16 @@ Ethernet0/1            unassigned      YES manual administratively down down
 ```
 enable
 configure terminal
-! VLAN を3つ作る
 vlan 10
  name CLIENT-A
 vlan 20
  name CLIENT-B
 vlan 99
  name MGMT
-! PC-A のポートを、VLAN 10 のアクセスポートにする
 interface Ethernet0/1
  description to PC-A
  switchport mode access
  switchport access vlan 10
-! R1 へのポートを、VLAN 10・20・99 を通すトランクにする
 interface Ethernet0/0
  description to R1
  switchport trunk encapsulation dot1q
@@ -276,21 +275,26 @@ interface Ethernet0/0
 end
 ```
 
+- `vlan 10`：VLAN を3つ作る
+- `interface Ethernet0/1`：PC-A のポートを、VLAN 10 のアクセスポートにする
+- `interface Ethernet0/0`：R1 へのポートを、VLAN 10・20・99 を通すトランクにする
+
 **② R1**
 
 ```
 enable
 configure terminal
-! 物理 IF を有効にする（IP は付けない）
 interface Ethernet0/0
  description to SW1
  no shutdown
-! VLAN 10 用のサブインターフェースを作る
 interface Ethernet0/0.10
  encapsulation dot1Q 10
  ip address 192.168.10.1 255.255.255.0
 end
 ```
+
+- `interface Ethernet0/0`：物理 IF を有効にする（IP は付けない）
+- `interface Ethernet0/0.10`：VLAN 10 用のサブインターフェースを作る
 
 PC-A で `ping -c 2 192.168.10.1` が通れば成功です。**ポートを設定した直後は、30秒ほど届きません。** スイッチがループが無いかを確かめている時間なので、少し待ってから試します。
 
@@ -329,22 +333,24 @@ end
 **① SW1**
 
 ```
-! VLAN と、所属するアクセスポートの一覧
 show vlan brief
-! トランクポートと、通している VLAN
 show interfaces trunk
-! どのポートの先に、どの MAC アドレスがいるか
 show mac address-table
 ```
+
+- `show vlan brief`：VLAN と、所属するアクセスポートの一覧
+- `show interfaces trunk`：トランクポートと、通している VLAN
+- `show mac address-table`：どのポートの先に、どの MAC アドレスがいるか
 
 **② R1**
 
 ```
-! ルーティングテーブル
 show ip route
-! ARP テーブル
 show ip arp
 ```
+
+- `show ip route`：ルーティングテーブル
+- `show ip arp`：ARP テーブル
 
 ### 期待される結果
 
@@ -396,26 +402,28 @@ C        192.168.20.0/24 is directly connected, Ethernet0/0.20
 
 ```
 configure terminal
-! スイッチ自身の IP を、VLAN 99 に付ける
 interface Vlan99
  ip address 192.168.99.2 255.255.255.0
  no shutdown
-! 別のネットワークへ返事をするためのゲートウェイ
-ip default-gateway 192.168.99.1
-! SSH の鍵を作るのに、ホスト名とドメイン名が要る
+ip route 0.0.0.0 0.0.0.0 192.168.99.1
 ip domain name lab.local
-crypto key generate rsa general-keys modulus 2048
-! ログイン用のユーザーと、特権モードのパスワード
 username admin secret LabUser-2026
 enable secret LabEnable-2026
-! リモート接続（vty）は SSH だけを許可し、作ったユーザーで認証する
 line vty 0 4
  login local
  transport input ssh
 end
-! SSH が有効か確認する
+crypto key generate rsa general-keys modulus 2048
 show ip ssh
 ```
+
+- `interface Vlan99`：スイッチ自身の IP を、VLAN 99 に付ける
+- `ip route 0.0.0.0 0.0.0.0 192.168.99.1`：別のネットワークへ返事をするためのデフォルトルート
+- `ip domain name lab.local`：SSH の鍵の名前に使うドメイン名（鍵を作る前に必要）
+- `username admin secret LabUser-2026`：ログイン用のユーザーと、特権モードのパスワード
+- `line vty 0 4`：リモート接続（vty）は SSH だけを許可し、作ったユーザーで認証する
+- `crypto key generate rsa general-keys modulus 2048`：SSH の鍵を作る（特権モードで実行する）
+- `show ip ssh`：SSH が有効か確認する（SSH Enabled と出る）
 
 **ここからは自分で組み立てます。** R1 にも次の2つを設定してください。
 
@@ -431,38 +439,56 @@ interface Ethernet0/0.99
  encapsulation dot1Q 99
  ip address 192.168.99.1 255.255.255.0
 ip domain name lab.local
-crypto key generate rsa general-keys modulus 2048
 username admin secret LabUser-2026
 enable secret LabEnable-2026
 line vty 0 4
  login local
  transport input ssh
 end
+crypto key generate rsa general-keys modulus 2048
 ```
 
-`ip default-gateway` は要りません。R1 はルーターなので、ルーティングテーブルを使って返事をします。
+デフォルトルートは要りません。返事をする相手のネットワーク（VLAN 10・20・99）は、すべて R1 に直接つながっているためです。
 
 </details>
+
+パスワードの設定で `SECURITY WARNING` と表示されますが、「より強いパスワードにするように」という警告で、設定は入っています。
 
 IOS には SSH のクライアントも入っているので、SW1 から R1 に接続して確かめます。
 
 **SW1**
 
 ```
-! R1 に SSH で接続する（exit で戻る）
 ssh -l admin 192.168.99.1
 ```
+
+- `ssh -l admin 192.168.99.1`：R1 に SSH で接続する（exit で戻る）
+
+パスワードは `LabUser-2026`、その後の `enable` では `LabEnable-2026` です。
+
+<details>
+<summary>host key mismatch と表示されてつながらないとき</summary>
+
+一度 SSH で接続した後に、R1 で鍵を作り直すと起きます。SW1 は、最初に接続したときの R1 の鍵を覚えていて、違う鍵になったので「別の機器にすり替わったかもしれない」と接続を止めています。鍵を作り直した覚えがあるなら、覚えている鍵を消してつなぎ直します。
+
+```
+clear ip ssh pubkey server 192.168.99.1
+ssh -l admin 192.168.99.1
+```
+
+</details>
 
 つながったら、R1 の中で隣の機器を調べます。
 
 ```
 enable
-! 隣につながっている Cisco の機器を表示する
 show cdp neighbors
-! 隣の機器の IP や OS まで表示する
 show cdp neighbors detail
 exit
 ```
+
+- `show cdp neighbors`：隣につながっている Cisco の機器を表示する
+- `show cdp neighbors detail`：隣の機器の IP や OS まで表示する
 
 ### 期待される結果
 
@@ -477,7 +503,7 @@ SW1.lab.local    Eth 0/0           150             R S I  Linux Uni Eth 0/0
 
 - **`interface Vlan99` は SVI と呼ばれる、スイッチの中の仮想の IF です。** スイッチの物理ポートには IP を付けず、管理用の IP は SVI に付けます。
 - SVI は、**その VLAN が存在し、その VLAN を通すポートが1つ以上動いている**ときだけ up になります。「IP を付けたのに down のまま」のときは、まずここを疑います。
-- `ip default-gateway` は、サーバーのデフォルトゲートウェイと同じです。忘れると、同じネットワークの R1 からはつながるのに、**別のネットワークからだけつながらない**スイッチになります。
+- `ip route 0.0.0.0 0.0.0.0 192.168.99.1` は、サーバーのデフォルトゲートウェイと同じ役割の**デフォルトルート**です。ルーティングが有効なスイッチ（`ip routing`）で使います。無効なスイッチでは、代わりに `ip default-gateway 192.168.99.1` と書きます。忘れると、同じネットワークの R1 からはつながるのに、**別のネットワークからだけつながらない**スイッチになります。
 - `secret` はパスワードをハッシュで保存します。似たコマンドの `password` は、平文か、すぐ元に戻せる形で残るので使いません。
 - **CDP は Cisco 独自、LLDP は標準規格**で、隣の機器の名前とポートを教え合います。構成図が無い現場で配線を調べるときに役立ちます。一方で、相手に機器の情報を渡すことにもなるので、外部につながるポートでは止めます。
 
@@ -490,23 +516,25 @@ IOS の設定は、**打った瞬間に反映されますが、保存はされ�
 **R1**
 
 ```
-! 今の設定を、起動時に読まれる設定として保存する
 copy running-config startup-config
 ```
+
+- `copy running-config startup-config`：今の設定を、起動時に読まれる設定として保存する
 
 `Destination filename [startup-config]?` と聞かれたら、そのまま Enter を押します。次に、**保存しない変更**を1つ加えます。
 
 ```
 configure terminal
-! 目印として、仮想の IF を1つ作る
 interface Loopback0
  ip address 10.0.0.1 255.255.255.255
 end
-! 動いている設定には入っている
 show running-config | section Loopback0
-! 起動時の設定には入っていない（何も表示されない）
 show startup-config | section Loopback0
 ```
+
+- `interface Loopback0`：目印として、仮想の IF を1つ作る
+- `show running-config | section Loopback0`：動いている設定には入っている
+- `show startup-config | section Loopback0`：起動時の設定には入っていない（何も表示されない）
 
 CML の画面で **R1 だけ**を「Stop」し、止まったら「Start」します（「Wipe」は保存した設定も消すので押しません）。起動したら `show ip interface brief` を見ます。
 
@@ -560,7 +588,7 @@ Linux では「ファイルに書いてから反映する」ことが多く、IO
 <details>
 <summary>ヒント：使うコマンド</summary>
 
-`show ip interface brief`、`show interfaces status`、`show vlan brief`、`show interfaces trunk`、`show running-config`
+`show ip interface brief`、`show vlan brief`、`show interfaces trunk`、`show ip route`、`show ip arp`、`show running-config`
 
 </details>
 
@@ -603,11 +631,11 @@ end
 <details>
 <summary>PC-A から SW1 の管理用 IP に届かない原因</summary>
 
-SW1 に `ip default-gateway` がありませんでした。PC-A からの ping は SW1 に届いていますが、SW1 は別のネットワークへの**返事の送り先**を知りません。同じネットワークの R1 には、直接返事ができるので届きます。
+SW1 にデフォルトルートがありませんでした。`show ip route` で `Gateway of last resort is not set` と表示されます。PC-A からの ping は SW1 に届いていますが、SW1 は別のネットワークへの**返事の送り先**を知りません。同じネットワークの R1 には、直接返事ができるので届きます。
 
 ```
 configure terminal
-ip default-gateway 192.168.99.1
+ip route 0.0.0.0 0.0.0.0 192.168.99.1
 end
 ```
 
