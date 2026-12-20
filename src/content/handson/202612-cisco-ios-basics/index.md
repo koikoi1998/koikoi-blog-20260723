@@ -2,7 +2,7 @@
 title: "Cisco IOSの基本操作：VLANのネットワークを作り、SSHで管理する"
 description: "前回 Linux で作った VLAN の構成を Cisco のルーターとスイッチで作り直し、SSH での管理・設定の保存・show コマンドでの切り分けまでを行う"
 kind: handson
-status: doing
+status: done
 env: [proxmox]
 tags: [network, cisco, ios, vlan, ssh, troubleshooting, cml]
 pubDate: 2026-12-20

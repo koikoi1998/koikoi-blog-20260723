@@ -1,0 +1,10 @@
+Cisco IOS で、プロンプトが `R1>`、`R1#`、`R1(config)#` のとき、それぞれ何モード？ 次のモードに進むコマンドは？	ユーザーモード → `enable` → 特権モード → `configure terminal` → 設定モード。`end` で特権モードに戻る
+Cisco スイッチの `show ip interface brief` で、ポートが `administratively down` と表示された。単なる `down` と何が違う？ 直すには？	設定（`shutdown`）で止めてある状態。故障ではない。止めた理由を確かめてから、IF の設定モードで `no shutdown` する。`down` だけならケーブルや相手側を疑う
+Cisco スイッチで、VLAN とアクセスポートの対応を見るコマンドと、トランクで許可している VLAN を見るコマンドは？	`show vlan brief` と `show interfaces trunk`。トランクポートは `show vlan brief` の一覧に出ない
+Cisco スイッチのトランクで VLAN 10 と 99 を許可している。VLAN 20 を追加するコマンドは？ よくある事故は？	`switchport trunk allowed vlan add 20`。`add` を忘れると置き換えになり、10 と 99 が止まる。99 が管理用なら SSH も切れる
+Cisco ルーターで、VLAN 10 用のサブインターフェース（192.168.10.1/24）を作るコマンドを、IF に入るところから順に挙げると？	`interface Ethernet0/0.10` → `encapsulation dot1Q 10` → `ip address 192.168.10.1 255.255.255.0`。VLAN 番号より先に IP を付けると拒否される。親の IF の `no shutdown` も必要
+Cisco スイッチの SVI（`interface Vlan99`）に IP を付けたのに、状態が down のまま。確認することは？	VLAN 99 が作られているか、VLAN 99 を通すポート（アクセスかトランク）が1つ以上動いているか、SVI 自体が `shutdown` されていないか
+スイッチの管理用 IP に、同じネットワークのルーターからは ping が通るのに、別のネットワークの PC からは通らない。まず疑うことは？	スイッチに、別のネットワークへの返事の送り先が設定されていないこと。ルーティングが有効なら `ip route 0.0.0.0 0.0.0.0 <ゲートウェイ>`、無効なら `ip default-gateway <ゲートウェイ>`
+Cisco IOS の running-config と startup-config の違いは？ 保存するコマンドは？	running はメモリ上の今動いている設定、startup は起動時に読まれる設定。`copy running-config startup-config`（`write memory`）で保存する。保存しないと再起動で消える
+遠隔の Cisco スイッチの設定を SSH で変更する。設定ミスで接続が切れても現地に行かずに済むように、作業の前後で打つコマンドは？	作業前に保存して `reload in 10`。変更後は保存せずに確認し、問題なければ `reload cancel` してから保存する。切れた場合は、10分後の再起動で変更前に戻る
+Cisco IOS で SSH 接続したら `host key mismatch` と出て拒否された。考えられる原因2つと、対処は？	相手の鍵が作り直されたか、別の機器にすり替わっている。作り直したと確認できたら、`clear ip ssh pubkey server <相手のIP>` で覚えている鍵を消してつなぎ直す
