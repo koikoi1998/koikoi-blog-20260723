@@ -1,0 +1,10 @@
+Cisco スイッチ3台を三角形につないだ。STP の優先順位がすべて初期値（32768）のとき、ルートブリッジはどう決まる？	Bridge ID（優先順位＋MAC アドレス）が一番小さいスイッチ。優先順位が同じなら MAC アドレスが一番小さいスイッチになり、性能や設置場所とは関係ない
+Cisco スイッチの `show spanning-tree vlan 10` で、ポートの Role に出る `Root`・`Desg`・`Altn` はそれぞれ何？	Root はルートブリッジへ一番近いポート、Desg はそのケーブルでデータを流す側、Altn はルートへの予備の道で、普段は BLK（ブロック）にしてある
+Cisco スイッチ（Rapid PVST+）で、VLAN 10 のルートを SW1、故障時の控えを SW2 にするコマンドは？	SW1 で `spanning-tree vlan 10 priority 4096`、SW2 で `spanning-tree vlan 10 priority 8192`。小さいほどルートになりやすく、4096 の倍数で指定する
+Cisco スイッチで、PC 用のポートに `spanning-tree portfast` と `spanning-tree bpduguard enable` を付ける理由は？ スイッチどうしのポートに付けるとどうなる？	PortFast はループの確認を待たずにすぐ通信させる（DHCP や PXE の失敗を防ぐ）。BPDU Guard はスイッチがつながれたら止める。スイッチどうしのポートに付けると、正常な BPDU で err-disabled になる
+Cisco スイッチのポートが down で、`no shutdown` しても直らない。ケーブルは正常につながっている。確認するコマンドと直す順番は？	`show interfaces status err-disabled` で止まった理由（bpduguard など）を見る。原因を取り除いてから、`shutdown` → `no shutdown` で開け直す
+Cisco スイッチで、2本のポート（E0/0・E0/1）を LACP で Port-channel1 に束ねるコマンドは？	`interface Port-channel1` にトランクを設定し、`interface range Ethernet0/0 - 1` で `channel-group 1 mode active`。相手側も同じように設定する
+Cisco スイッチの `show etherchannel summary` で、メンバーのポートの横に `(P)` と `(s)` が出た。それぞれどういう状態？	P は束ねられている（正常）。s は停止中で、相手から LACP の返事が無い。相手側の `channel-group` の設定漏れなどを疑う
+LACP の channel-group のモードで、active と passive の組み合わせのうち、束ねられないのはどれ？	passive と passive。どちらも相手からの呼びかけを待つだけなので、交渉が始まらない。現場では両側とも active にしておくのが無難
+冗長構成のスイッチで、予備のリンクが壊れていても気づきにくいのはなぜ？ 構築後の試験で何を確かめる？	通信は残りのリンクで流れるので ping は通る。予備が待機していること（Altn・束のメンバーが P）と、実際にリンクを切って切り替わることまで確かめる
+ESXi のホスト（標準の仮想スイッチ、チーミングは初期値）を NIC 2本でつなぐ。ネットワーク担当者から「スイッチ側は LACP で束ねた」と言われた。どう返事する？	標準の仮想スイッチは LACP に対応していないので、束ねずに2本とも普通のトランクポートにしてもらう。LACP を使えるのは分散仮想スイッチ（vDS）で設定した場合だけ

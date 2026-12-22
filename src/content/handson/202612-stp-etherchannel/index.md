@@ -2,7 +2,7 @@
 title: "STPとEtherChannel：止まらないスイッチのつなぎ方を作る"
 description: "スイッチ3台を冗長につなぎ、STP がループを止める様子と切り替わりを見る。リンクを束ね、ping は通るのに冗長化が壊れているネットワークを直す"
 kind: handson
-status: doing
+status: done
 env: [proxmox]
 tags: [network, cisco, stp, etherchannel, lacp, troubleshooting, cml]
 pubDate: 2026-12-20
