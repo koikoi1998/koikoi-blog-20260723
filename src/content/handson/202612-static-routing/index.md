@@ -2,10 +2,11 @@
 title: "サブネット設計とスタティックルート：予備の経路を作り、切り替わりを確かめる"
 description: "1つのアドレス範囲を用途ごとに切り分け、ルーター3台にスタティックルートを書く。予備の経路への切り替わりを確かめ、通るのに設計どおりでないネットワークを直す"
 kind: handson
-status: todo
+status: doing
 env: [proxmox]
 tags: [network, cisco, routing, subnet, static-route, troubleshooting, cml]
 pubDate: 2026-12-22
+updatedDate: 2026-12-24
 ---
 
 [最初のハンズオン](/handson/202612-linux-router-basics)では、ルーター1台が直接つながる2つのネットワークを中継しました。ルーターが増えると、**自分が直接つながっていないネットワークへの道**を、誰かが教えなければなりません。今回は、その道（経路）を自分で書きます。
@@ -426,6 +427,8 @@ Routing entry for 10.10.1.0/25
 - 設計の1行ごとに、確かめられるコマンドを考えます。経路の行には `show ip route`、IF の設定には `show ip interface brief` や `show running-config interface`。
 - **設定に書いてあることと、表に入っていることは違います。** `show running-config | include ip route` と `show ip route static` を見比べます。
 - 経路の表に、同じ宛先の行が2つあったら、それが意図したものかを考えます。
+- 切り替わりは **PC-A からの ping** で確かめます。ルーターから試すときは `source Ethernet0/0` を付けます（付けないと、本線を切った後は送信元の IP が変わり、帰りの経路が無いために失敗します）。
+- 経路を直したら、**間違っていた行を消したか**も確かめます。今は使われていない行でも、後で別の経路を足したときに使われ始めることがあります。
 
 </details>
 
