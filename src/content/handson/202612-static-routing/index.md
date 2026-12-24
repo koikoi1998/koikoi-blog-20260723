@@ -427,6 +427,7 @@ Routing entry for 10.10.1.0/25
 - 設計の1行ごとに、確かめられるコマンドを考えます。経路の行には `show ip route`、IF の設定には `show ip interface brief` や `show running-config interface`。
 - **設定に書いてあることと、表に入っていることは違います。** `show running-config | include ip route` と `show ip route static` を見比べます。
 - 経路の表に、同じ宛先の行が2つあったら、それが意図したものかを考えます。
+- 本線の IF は、R1・R2 とも **E0/1** です。止めたら `show ip interface brief` で、意図した IF が down になったかを確かめます。
 - 切り替わりは **PC-A からの ping** で確かめます。ルーターから試すときは `source Ethernet0/0` を付けます（付けないと、本線を切った後は送信元の IP が変わり、帰りの経路が無いために失敗します）。
 - 経路を直したら、**間違っていた行を消したか**も確かめます。今は使われていない行でも、後で別の経路を足したときに使われ始めることがあります。
 
