@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getLabs, statusLabel, envLabel, urlOf, formatDate } from "../lib/handson";
+import { series } from "../lib/series";
 
 const labs = await getLabs();
 const groups = (["doing", "todo", "done"] as const).map((status) => ({
@@ -12,7 +13,7 @@ const groups = (["doing", "todo", "done"] as const).map((status) => ({
 <BaseLayout>
   <section class="intro">
     <h1>ハンズオン一覧</h1>
-    <p>ハンズオンを1本ずつ実際に手を動かして進め、補足解説とまとめを残していく自分用の学習記録です。</p>
+    <p>ハンズオンを1本ずつ実際に手を動かして進め、補足解説とまとめを残していく自分用の学習記録です。続けて読む順は<a href="/series/">シリーズ</a>のページにまとめています。</p>
   </section>
 
   {labs.length === 0 && <p class="empty">まだハンズオンはありません。</p>}
@@ -33,6 +34,9 @@ const groups = (["doing", "todo", "done"] as const).map((status) => ({
                     {statusLabel[lab.handson.data.status ?? "todo"]}
                   </span>
                   {lab.handson.data.env?.map((env) => <span class="env">{envLabel[env]}</span>)}
+                  {lab.handson.data.series && (
+                    <a class="series-chip" href={`/series/#${lab.handson.data.series}`}>{series[lab.handson.data.series].title}</a>
+                  )}
                   <span class="date">{formatDate(lab.handson.data.pubDate)}</span>
                 </div>
                 <h3>

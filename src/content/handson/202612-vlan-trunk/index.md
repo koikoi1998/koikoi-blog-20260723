@@ -2,6 +2,7 @@
 title: "VLANでスイッチを分割し、トランクの中身を見る"
 description: "1台の仮想スイッチを VLAN で2つに分け、トランクポートを流れるタグを tcpdump で見る。最後に、サーバー側からは同じに見える障害を自分で切り分ける"
 kind: handson
+series: network
 status: done
 env: [proxmox]
 tags: [network, vlan, trunk, troubleshooting, tcpdump, proxmox]

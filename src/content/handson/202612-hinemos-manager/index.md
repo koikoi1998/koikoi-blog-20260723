@@ -1,0 +1,724 @@
+---
+title: "Hinemos マネージャーを閉じたネットワークに構築し、監視と通知の流れをつかむ"
+description: "インターネットに出られないサーバーに、持ち込んだパッケージだけで Hinemos を入れる。ノードの登録・Ping 監視・メール通知を作り、サーバーを止めて通知が届くまでの流れを確かめる"
+kind: handson
+series: hinemos
+status: todo
+env: [proxmox]
+tags: [hinemos, monitoring, linux, rhel, offline-install, troubleshooting]
+pubDate: 2026-12-25
+---
+
+Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの画面でまとめて扱える運用管理ソフトです。国産のオープンソースで、日本語の資料が多いのが特徴です。このシリーズでは、Hinemos を構築から移行の段取りまで一通り触ります。
+
+1回目は、Hinemos の中心になる**マネージャー**を建てます。監視サーバーは業務のネットワークの内側に置かれ、インターネットに出られないことがよくあります。そこで今回は、**インターネットに出られないサーバーに、別の場所でそろえたパッケージを持ち込んで入れる**ところから始めます。
+
+## このハンズオンのゴール
+
+- インターネットに出られないサーバーに、必要なパッケージを漏れなく持ち込んで入れられる
+- Hinemos のマネージャー・Web クライアント・内部の DB がそれぞれ何をしていて、どのポートで待ち受けるかを説明できる
+- ノードの登録 → 監視の設定 → 通知 → 監視履歴、という Hinemos の基本の流れで、Ping 監視とメール通知を作れる
+- 「画面に入れない」「監視が異常なのにサーバーは動いている」「メールが来ない」を、どこが原因か切り分けられる
+
+## 所要時間と費用
+
+| 項目 | 目安 |
+|---|---|
+| 所要時間 | 約90分（初回だけ、環境の準備に20分ほど） |
+| 費用 | 0円（Hinemos はオープンソース。Rocky Linux も無償） |
+
+## 前提知識
+
+- [VM の作成をスクリプトにする](/handson/202612-vm-build-script)（cloud-init テンプレートからの VM の作成、作業PC の鍵 `lab_ed25519`）
+- [Linux ルーターのハンズオン](/handson/202612-linux-router-basics#準備4作業pc-から-tera-term-で-ssh-接続する)（Tera Term の SSH 転送、`TERATERM_lab.ini`）
+
+## シリーズの予定
+
+| テーマ | 内容 |
+|---|---|
+| **構築と基本の流れ（今回）** | **マネージャーの構築と、監視・通知の基本の流れ** |
+| サーバーの監視 | Linux と Windows Server にエージェントを入れ、リソース・サービス・イベントログを監視する |
+| ネットワーク機器と Syslog | CML の機器を SNMP で監視し、Syslog とトラップを受ける |
+| ジョブ | cron で動いているバッチを、ジョブネットとカレンダーに移す |
+| 移行の段取り | 設定の棚卸し・まとめての登録・並行稼働・切り替えと切り戻し |
+
+順番は[シリーズのページ](/series/#hinemos)で確かめられます。
+
+## 構成
+
+```mermaid
+flowchart LR
+  PC[作業PC<br>Tera Term・ブラウザ] -- SSH（転送を含む） --> H
+  subgraph PVE[Proxmox ホスト]
+    H["vmbr1 172.30.0.1<br>（NAT の出口）"]
+    H --- M["VM 931 hinemos-mgr<br>172.30.0.10<br>ゲートウェイ無し"]
+    H --- S["VM 932 lab-srv1<br>172.30.0.21<br>ゲートウェイ無し"]
+    H --- D["VM 939 lab-dl<br>172.30.0.99<br>ゲートウェイあり"]
+  end
+  D -. NAT .-> NET((インターネット))
+```
+
+| VM | 役割 | インターネット |
+|---|---|---|
+| hinemos-mgr | Hinemos マネージャーと Web クライアント | 出られない |
+| lab-srv1 | 監視される側のサーバー | 出られない |
+| lab-dl | パッケージをそろえるダウンロード用の VM | 出られる |
+
+3台とも Rocky Linux 9 です。Hinemos のマネージャーは **Red Hat Enterprise Linux（RHEL）系の Linux にしか入りません**。Rocky Linux は RHEL と互換の無償の OS なので、手順は RHEL でもそのまま使えます（Hinemos の公式の対応 OS は RHEL と Oracle Linux です）。
+
+## 環境の準備
+
+### 準備1：NAT 用の内部ブリッジを作る（初回のみ）
+
+固定IPの VM をつなぐ内部のネットワーク（`vmbr1`、172.30.0.0/24）を Proxmox ホストに作ります。シリーズのあいだ使い続けるので、各回の撤去では消しません。
+
+**Proxmox の Shell**
+
+```bash
+# 作業用のフォルダを作って移動する
+mkdir -p /root/labs/proxmox-nat && cd /root/labs/proxmox-nat
+# 作るスクリプトを取ってくる
+curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-nat/setup-nat-bridge.sh
+# 元に戻すスクリプトを取ってくる
+curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-nat/remove-nat-bridge.sh
+# 先頭の変数を確認する（172.30.0.0/24 が自宅の LAN と重ならなければ、そのままでよい）
+nano setup-nat-bridge.sh
+# 実行する
+bash setup-nat-bridge.sh
+```
+
+```
+==> バックアップ: /etc/network/interfaces.bak-20261225-210000
+==> 設定を反映
+==> 確認
+vmbr1            UP             172.30.0.1/24 fe80::xxxx:xxxx:xxxx:xxxx/64
+-A POSTROUTING -s 172.30.0.0/24 -o vmbr0 -j MASQUERADE
+net.ipv4.ip_forward = 1
+```
+
+ホストのネットワーク設定（`/etc/network/interfaces`）を変更します。元に戻すときは `bash remove-nat-bridge.sh` を実行します（[envs/proxmox-nat](https://github.com/koikoi1998/koikoi-blog-20260723/tree/main/envs/proxmox-nat)）。
+
+### 準備2：Rocky Linux 9 のテンプレートを作る（初回のみ）
+
+**Proxmox の Shell**
+
+```bash
+# テンプレート用のフォルダに移動する
+mkdir -p /root/labs/proxmox-template && cd /root/labs/proxmox-template
+# Rocky Linux 9 のテンプレートを作るスクリプトを取ってくる
+curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template-rocky9.sh
+# 実行する（イメージの取得に数分かかる）
+bash create-template-rocky9.sh
+```
+
+```
+...
+/var/lib/vz/template/iso/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2: OK
+==> VM を作成してイメージを取り込む
+==> テンプレート化
+完了: VMID 9010 (rocky9-cloudinit)
+      VMID NAME                 STATUS     MEM(MB)    BOOTDISK(GB) PID
+      9010 rocky9-cloudinit     stopped    1024              20.00 0
+```
+
+`: OK` は、ダウンロードしたイメージが公開されているハッシュ値と一致した（途中で壊れていない）という意味です。VMID 9000（Ubuntu）と同じく、このテンプレートも撤去の対象外です。
+
+### 準備3：VM を3台作る
+
+**Proxmox の Shell**
+
+```bash
+# このハンズオンのフォルダを作って移動する
+mkdir -p /root/labs/202612-hinemos-manager && cd /root/labs/202612-hinemos-manager
+# スクリプトをまとめて取ってくる
+for f in vars.sh create.sh destroy.sh break.sh; do curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/202612-hinemos-manager/$f; done
+# CI_PASSWORD（コンソールログイン用）を変更する
+nano vars.sh
+# VM を作って起動する（マネージャーは途中で1回再起動するので、5分ほどかかる）
+bash create.sh
+```
+
+```
+ホスト用の鍵: 作成
+VM 931 (hinemos-mgr): 作成
+VM 932 (lab-srv1): 作成
+VM 939 (lab-dl): 作成
+VM 931: 起動
+VM 932: 起動
+VM 939: 起動
+172.30.0.99 に SSH できるのを待っています（最大5分）....... → OK
+172.30.0.21 に SSH できるのを待っています（最大5分） → OK
+172.30.0.10 に SSH できるのを待っています（最大5分）.......... → OK
+マネージャーの SELinux: Disabled
+完了
+```
+
+マネージャーだけ、初回の起動時に **SELinux を無効にして再起動**するように設定しています。Hinemos のマネージャーと Web クライアントは、SELinux が無効のサーバーにしか入れられないためです（マニュアルの要件）。
+
+### 準備4：Tera Term で接続する
+
+今回は、**Proxmox ホストを踏み台**にします。ホストは vmbr1 に足を持っているので、ホストへの SSH の中にトンネルを通せば、作業PC から 172.30.0.x の VM に届きます。
+
+1. Tera Term で「設定の読み込み」から `TERATERM_lab.ini` を読み込み、「設定」→「SSH転送」で次の4つを**追加**する（前回までの転送は残しておいてよい）
+
+| ローカルのポート | リッスン | リモート側ホスト | ポート | 行き先 |
+|---|---|---|---|---|
+| 31022 | 127.0.0.1 | 172.30.0.10 | 22 | hinemos-mgr の SSH |
+| 31080 | 127.0.0.1 | 172.30.0.10 | 80 | Hinemos の Web 画面 |
+| 32022 | 127.0.0.1 | 172.30.0.21 | 22 | lab-srv1 の SSH |
+| 39022 | 127.0.0.1 | 172.30.0.99 | 22 | lab-dl の SSH |
+
+2. 「設定の保存」で `TERATERM_lab.ini` に上書き保存する
+3. **Tera Term 1**：＜ProxmoxのIP＞ に、ユーザー `root`・Proxmox の root のパスワードで SSH 接続する（これが踏み台。開いたままにする）
+4. **Tera Term 2〜4**：新しい Tera Term で `127.0.0.1` の `31022`（hinemos-mgr）・`32022`（lab-srv1）・`39022`（lab-dl）に接続する。ユーザー名は `rocky`、鍵は `lab_ed25519`
+
+> 以降、**Proxmox の Shell** と書いた手順は、Web 画面の「Shell」でも Tera Term 1 でも構いません。
+
+## Step 1：インターネットに出られる VM で、パッケージをそろえる
+
+### やること
+
+マネージャーに入れるものを、lab-dl でそろえます。Hinemos 本体（GitHub で配布されている rpm）と、Hinemos が必要とする OS のパッケージ（Java など）です。
+
+**lab-dl**
+
+```bash
+# root になる
+sudo -i
+# インターネットに出られることを確かめる
+curl -sI https://github.com | head -1
+# パッケージを集める道具（dnf download）と、リポジトリの目次を作る道具を入れる
+dnf -y install dnf-plugins-core createrepo_c
+# 集める場所を作って移動する
+mkdir -p /root/hinemos-offline && cd /root/hinemos-offline
+# Hinemos のマネージャーを取ってくる
+curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0/hinemos-7.2-manager-7.2.0-1.el9.x86_64.rpm
+# Hinemos の Web クライアントを取ってくる
+curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0/hinemos-7.2-web-7.2.0-1.el9.x86_64.rpm
+# Hinemos が必要とするパッケージを、依存するものまで「すべて」集める
+dnf download --resolve --alldeps --destdir . java-1.8.0-openjdk vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
+# 集めた rpm から、リポジトリの目次（repodata）を作る
+createrepo_c .
+# 持ち込んだ先で照合するため、全ファイルのハッシュ値を記録する
+find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+# 集めた数と大きさを確かめる
+ls *.rpm | wc -l; du -sh .
+```
+
+集めたフォルダを、Proxmox ホストを経由してマネージャーに運びます。
+
+**Proxmox の Shell**
+
+```bash
+# ① lab-dl から、フォルダを1つのファイル（tar）にして持ち出す
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new rocky@172.30.0.99 'sudo tar -C /root -cf - hinemos-offline' > /root/hinemos-offline.tar
+# ② 大きさを確かめる
+ls -lh /root/hinemos-offline.tar
+# ③ hinemos-mgr の /root に展開する
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new rocky@172.30.0.10 'sudo tar -C /root -xf -' < /root/hinemos-offline.tar
+```
+
+### 期待される結果
+
+```
+HTTP/2 200
+...
+440
+628M	.
+```
+
+rpm の数と大きさは、その時点のパッケージの版によって少し変わります。ホストに `hinemos-offline.tar`（約630MB）ができ、マネージャーに展開されれば完了です。
+
+### 何が起きているか
+
+- **集めたフォルダは「持ち運べるリポジトリ」です。** `createrepo_c` で目次（`repodata`）を作っておくと、持ち込んだ先で `dnf` が普段のリポジトリと同じように扱い、**必要なものだけを選んで入れて**くれます。rpm を1つずつ `rpm -ivh` する必要はありません。
+- **`--alldeps` が大事です。** これが無いと、`dnf download --resolve` は「**この VM にすでに入っている**部品」を集めません。ダウンロード用の VM とインストール先で入っているものが少しでも違うと、インストール先で「〇〇が見つからない」と止まります（このハンズオンを作るときに、実際にこれで止まりました）。`--alldeps` で全部集め、目次から必要なものを選ばせるのが安全です。
+- 現場では、この tar ファイルを USB メモリや、ファイルの受け渡し用のサーバーで運びます。**運ぶ前と後でハッシュ値を照合**するのは、途中で壊れていないことと、すり替わっていないことを確かめるためです。
+- ダウンロード用の VM は、**インストール先と同じ OS・同じ版（今回は RHEL 9 系）**にします。版が違うと、集めたパッケージが入らないことがあります。
+
+## Step 2：マネージャーをオフラインで入れる
+
+### やること
+
+**hinemos-mgr**
+
+```bash
+# root になる
+sudo -i
+# インターネットに出られないことを確かめる（失敗するのが正しい）
+curl -sS -m 5 -I https://github.com
+# 外への経路（default）が無いことを確かめる
+ip route
+# SELinux が無効になっているか
+getenforce
+# 持ち込んだファイルが壊れていないか（何も表示されず OK が出れば一致）
+cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
+# 以降の dnf を、持ち込んだリポジトリだけに向ける（長いので変数にする）
+DNF="dnf -y --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0"
+# Hinemos が必要とするパッケージを入れる
+$DNF install java-1.8.0-openjdk vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
+# OS の言語を日本語にする（Hinemos はインストール時の言語の設定を引き継ぐ）
+localectl set-locale LANG=ja_JP.UTF-8
+# 今のシェルにも反映する
+export LANG=ja_JP.UTF-8
+# Hinemos のマネージャーと Web クライアントを入れる
+$DNF install hinemos-7.2-manager hinemos-7.2-web
+# マネージャーと Web クライアントを起動する（マネージャーは起動に1〜2分かかる）
+systemctl start hinemos_manager hinemos_web
+# メールの配送（postfix）とファイアウォール（firewalld）を起動し、自動起動にする
+systemctl enable --now postfix firewalld
+```
+
+1〜2分待ってから、何が動いているかを確かめます。
+
+**hinemos-mgr**
+
+```bash
+# Hinemos の3つのサービスの状態を表示する
+systemctl is-active hinemos_pg hinemos_manager hinemos_web
+# Hinemos が待ち受けているポートを表示する
+ss -ltnup | grep -E 'java|postgres|snmpd'
+```
+
+**ここからは自分で組み立てます。** 外から受ける必要がある通信だけを、firewalld で開けてください。今回の範囲で必要なのは次の3つです。
+
+- 作業PC のブラウザから、Web 画面（Web クライアント）に入る
+- ネットワーク機器やサーバーから、Syslog（TCP と UDP の両方）を受ける
+- ネットワーク機器から、SNMP トラップを受ける
+
+<details>
+<summary>ヒント</summary>
+
+- ポートの番号は、上の `ss` の結果と、このあとの「何が起きているか」の表にあります。
+- `firewall-cmd --permanent --add-port=番号/tcp` で追加し、`firewall-cmd --reload` で反映します。`firewall-cmd --list-ports` で確かめます。
+
+</details>
+
+<details>
+<summary>答えを見る（自分で書いてから開く）</summary>
+
+**hinemos-mgr**
+
+```bash
+# Web 画面（Web クライアント）
+firewall-cmd --permanent --add-port=80/tcp
+# Syslog（TCP）
+firewall-cmd --permanent --add-port=514/tcp
+# Syslog（UDP）
+firewall-cmd --permanent --add-port=514/udp
+# SNMP トラップ
+firewall-cmd --permanent --add-port=162/udp
+# 反映する
+firewall-cmd --reload
+# 開いているポートを表示する
+firewall-cmd --list-ports
+```
+
+```
+80/tcp 514/tcp 514/udp 162/udp
+```
+
+8080（マネージャーの入り口）は、今回は Web クライアントが同じサーバーから `localhost` で使うだけなので開けません。エージェントを入れる次回に、8083 を足します。
+
+</details>
+
+### 期待される結果
+
+```
+curl: (6) Could not resolve host: github.com
+```
+
+（`(28)` のタイムアウトになることもあります。どちらも「外に出られない」という意味です）
+
+```
+172.30.0.0/24 dev eth0 proto kernel scope link src 172.30.0.10 metric 100
+Disabled
+OK
+```
+
+Hinemos のインストールの最後に、次のように表示されます。
+
+```
+Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_web.service → /usr/lib/systemd/system/hinemos_web.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_manager.service → /usr/lib/systemd/system/hinemos_manager.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_pg.service → /usr/lib/systemd/system/hinemos_pg.service.
+...
+完了しました!
+```
+
+```
+active
+active
+active
+```
+
+```
+udp   UNCONN 0      0         0.0.0.0:161      0.0.0.0:*    users:(("snmpd",...))
+udp   UNCONN 0      0               *:514            *:*    users:(("java",...))
+udp   UNCONN 0      0               *:162            *:*    users:(("java",...))
+tcp   LISTEN 0      1644      0.0.0.0:24001    0.0.0.0:*    users:(("postgres",...))
+tcp   LISTEN 0      4096            *:8080           *:*    users:(("java",...))
+tcp   LISTEN 0      50              *:8081           *:*    users:(("java",...))
+tcp   LISTEN 0      50              *:8082           *:*    users:(("java",...))
+tcp   LISTEN 0      4096            *:8083           *:*    users:(("java",...))
+tcp   LISTEN 0      50              *:514            *:*    users:(("java",...))
+tcp   LISTEN 0      100             *:80             *:*    users:(("java",...))
+...
+```
+
+### 何が起きているか
+
+Hinemos は、3つのサービスでできています。
+
+| サービス | 中身 | 主なポート |
+|---|---|---|
+| `hinemos_pg` | 内部の DB（PostgreSQL）。ノード・監視の設定・監視の結果をすべてここに保存する | 24001/tcp |
+| `hinemos_manager` | マネージャー本体（Java）。監視の実行・通知・ジョブの実行など、仕事は全部ここ | 8080/tcp（画面とつなぐ口）、8083/tcp（エージェント）、514（Syslog）、162/udp（SNMP トラップ） |
+| `hinemos_web` | Web クライアント（Java）。ブラウザに画面を出し、裏でマネージャーの 8080 に話しかける | 80/tcp |
+
+- **Web クライアントは「画面の係」で、監視そのものはしていません。** Web クライアントを止めても、マネージャーは監視とメールを続けます（Step 6 で体験します）。
+- **ファイアウォールは、外から受ける必要がある口だけを開けます。** 24001（DB）は全部の待ち受け（`0.0.0.0`）になっていますが、外から触らせる理由はありません。開けたままにすると、DB に直接つながれる危険があります。
+- 日本語のパッケージ（`glibc-langpack-ja`）を入れると、**OS の基本の部品（glibc）も同じ版に更新されます**。この2つは版を揃える決まりがあるためです。本番のサーバーでは、OS の部品が更新されることを、作業の前に確認しておく必要があります。
+- `snmpd` は、マネージャー自身の状態を確かめる「セルフチェック」のために、インストーラーが設定して起動します。
+
+> **2026年12月16日に、Hinemos 7.2.0 の脆弱性の修正が公開されています**（エージェントとの通信の認証）。配布されているのはソースコードと、マネージャーを作り直す手順だけです。今回のラボは外とつながらない閉じた環境なので、配布されている 7.2.0 のまま進めます。実際に運用するサーバーでは、[公式のお知らせ](https://www.hinemos.info/hinemos-vulnerability-20261216)を確認して修正を当ててください。
+
+## Step 3：Web 画面にログインし、初期パスワードを変える
+
+### やること
+
+1. 作業PC のブラウザで `http://127.0.0.1:31080/` を開く（Tera Term 1 の転送を通って、hinemos-mgr の 80 番に届く）
+2. ログインの画面で、次を入力して「ログイン」
+
+| 項目 | 値 |
+|---|---|
+| ユーザID | `hinemos` |
+| パスワード | `hinemos` |
+| 接続先URL | `http://localhost:8080/HinemosWeb/` |
+
+3. メニューの「パースペクティブ」→「パースペクティブ表示」→「アカウント」を開く
+4. 「アカウント[ユーザ]」で `hinemos` を選び、「パスワード変更」で新しいパスワードにする
+5. 一度ログアウトし、新しいパスワードでログインし直す
+6. 「パースペクティブ表示」で、**リポジトリ**・**監視設定**・**監視履歴**を順に開き、どんな画面があるかを見ておく
+
+### 期待される結果
+
+- ログイン後に「スタートアップ」の画面が表示される
+- 新しいパスワードでログインし直せる（古いパスワードでは入れない）
+
+### 何が起きているか
+
+- **接続先URL は、ブラウザから見た住所ではなく、Web クライアントから見たマネージャーの住所です。** Web クライアントとマネージャーが同じサーバーにいるので `localhost` になります。ブラウザで開いている `127.0.0.1:31080` とは別物です。2台に分けて構築する場合は、ここにマネージャーの IP を書きます。
+- **初期のユーザーとパスワード（`hinemos` / `hinemos`）は、マニュアルにも載っている公開の値です。** 構築したらすぐ変えるのが基本です。
+- Hinemos の画面は「パースペクティブ」（作業ごとの画面のまとまり）でできています。今回使うのは次の3つです。
+
+| パースペクティブ | 何をする所か |
+|---|---|
+| リポジトリ | 監視する相手（ノード）と、ノードのグループ（スコープ）を登録する |
+| 監視設定 | 監視の設定と、通知の設定（誰に・どう知らせるか）を作る |
+| 監視履歴 | 監視の結果（今の状態＝ステータス、起きたこと＝イベント）を見る |
+
+## Step 4：ノードを登録し、Ping 監視とメール通知を作る
+
+### やること
+
+Hinemos の基本の流れは、**ノードを登録する → 通知を作る → 監視を作る（どのノードを・どう見て・どの通知で知らせるか）→ 監視履歴で見る**、です。lab-srv1 を Ping で監視し、止まったらメールが届くようにします。
+
+**① メールが届く準備（hinemos-mgr）**
+
+Hinemos は、初期設定ではマネージャー自身（`127.0.0.1` の 25 番）にメールを渡します。Step 2 で postfix を起動したので、同じサーバーの `rocky` ユーザーに届くか試します。
+
+```bash
+# rocky あてに試しのメールを送る
+echo "test from hinemos-mgr" | mail -s "mail test" rocky@localhost
+# rocky のメールボックスの、件名の一覧を表示する
+mail -H -u rocky
+```
+
+**② ノードを登録する（Web 画面）**
+
+1. 「リポジトリ」パースペクティブの「リポジトリ[ノード]」で「作成」
+2. 次を入力して「登録」
+
+| 項目 | 値 |
+|---|---|
+| ファシリティID | `lab-srv1` |
+| ファシリティ名 | `lab-srv1` |
+| プラットフォーム | `Linux` |
+| IPアドレスのバージョン | `4` |
+| IPv4のアドレス | `172.30.0.21` |
+| ノード名 | `lab-srv1` |
+
+**③ 通知を2つ作る（Web 画面）**
+
+「監視設定」パースペクティブの「監視設定[通知]」で「作成」し、次の2つを作ります。
+
+| 通知種別 | 通知ID | 設定 |
+|---|---|---|
+| イベント | `EVENT-ALL` | 重要度（情報・警告・危険・不明）をすべてチェック |
+| メール | `MAIL-ADMIN` | 重要度（情報・警告・危険・不明）をすべてチェックし、それぞれのメールアドレスに `rocky@localhost`。「重要度変化後の二回目以降の通知」は「**通知しない**」 |
+
+**④ Ping 監視を作る（Web 画面）**
+
+1. 「監視設定[一覧]」で「作成」し、監視の種類で「PING監視（数値）」を選ぶ
+2. 次を入力して「登録」（書いていない項目は初期値のまま）
+
+| 項目 | 値 |
+|---|---|
+| 監視項目ID | `PING-SRV1` |
+| スコープ | 「参照」で `lab-srv1` を選ぶ |
+| 実行間隔 | `1分` |
+| 通知ID | `EVENT-ALL` と `MAIL-ADMIN` |
+
+**⑤ 止めて、通知を確かめる**
+
+1. 「監視履歴」パースペクティブを開き、1〜2分待って、「監視履歴[ステータス]」に lab-srv1 が「情報」で出ることを確かめる
+2. Proxmox の Shell で lab-srv1 を止める
+
+**Proxmox の Shell**
+
+```bash
+# lab-srv1 をシャットダウンする
+qm shutdown 932
+```
+
+3. 2分ほど待ち、「監視履歴[イベント]」と hinemos-mgr のメールを確かめる
+
+**hinemos-mgr**
+
+```bash
+# rocky のメールボックスの、件名の一覧を表示する
+mail -H -u rocky
+```
+
+4. lab-srv1 を起動し、2分ほど待って、もう一度イベントとメールを確かめる
+
+**Proxmox の Shell**
+
+```bash
+# lab-srv1 を起動する
+qm start 932
+```
+
+### 期待される結果
+
+① の試しのメールが、一覧に出ます（件名や日時の表示は環境によって少し違います）。
+
+```
+>N  1 root                  Fri Dec 25 21:30  13/434   "mail test"
+```
+
+⑤ では、次の順に変わります。
+
+| 時点 | 監視履歴[ステータス] | 監視履歴[イベント] | メール |
+|---|---|---|---|
+| 監視を作った直後 | lab-srv1：情報 | 「情報」のイベントが1件 | 「情報」のメールが1通 |
+| lab-srv1 を止めて1〜2分後 | lab-srv1：危険 | 「危険」のイベントが増える | 「危険」のメールが1通 |
+| 止めたまま、さらに数分 | 危険のまま | 「危険」のイベントは増えない | 増えない |
+| lab-srv1 を起動して1〜2分後 | lab-srv1：情報 | 「情報」のイベントが増える | 「情報」（復旧）のメールが1通 |
+
+メールの一覧は、例えば次のようになります（件名の書き方は、Hinemos の初期のテンプレートで決まります）。
+
+```
+ N  2 Hinemos Admin         Fri Dec 25 21:33  ...   "[Hinemos] ... 情報 ..."
+ N  3 Hinemos Admin         Fri Dec 25 21:37  ...   "[Hinemos] ... 危険 ..."
+ N  4 Hinemos Admin         Fri Dec 25 21:41  ...   "[Hinemos] ... 情報 ..."
+```
+
+### 何が起きているか
+
+- **ステータスは「今の状態」、イベントは「起きたことの記録」です。** ステータスはノードと監視の組み合わせごとに1行で、上書きされていきます。イベントは、通知のたびに1件ずつ積み上がります。障害の対応では、イベントを見て「いつから・何が」を確かめ、ステータスで「今も続いているか」を確かめます。
+- **通知は、監視とは別の設定です。** 1つの通知（例えば `MAIL-ADMIN`）を、たくさんの監視で使い回します。宛先を変えるときは、通知を1か所直すだけで済みます。
+- **「二回目以降の通知」を「通知しない」にしたので、状態が変わったときだけメールが来ます。** 初期値の「常に通知する」のままだと、止まっている間、1分ごとに「危険」のメールが届き続けます。監視する台数が多い環境で、障害のたびにメールが何十通も届くと、本当に大事な通知が埋もれます。
+- PING 監視は、マネージャーから相手に ping を打ち、返事が無い・遅い・欠けるのを数値で判定します。判定の初期値は、応答時間が 1000 ミリ秒・欠け（パケット紛失）が 1% までなら「情報」、3000 ミリ秒・51% までなら「警告」、それを超えると「危険」です。
+
+## Step 5：スコープでまとめて監視する
+
+### やること
+
+**ここからは自分で組み立てます。** 次のようにしてください。
+
+1. Proxmox ホストの内部ブリッジ側（`172.30.0.1`）を、ノード `lab-gw` として登録する（プラットフォームは `Linux`）
+2. スコープ `LAB-SERVERS` を作り、`lab-srv1` と `lab-gw` を割り当てる
+3. `LAB-SERVERS` を対象にした PING 監視 `PING-LAB` を、**実行間隔 30秒**で作る（通知は Step 4 と同じ2つ）
+4. 同じ相手に2つの監視が重ならないように、`PING-SRV1` を無効にする
+5. 監視履歴[ステータス]で、2台とも `PING-LAB` で「情報」になっていることを確かめる
+
+<details>
+<summary>ヒント</summary>
+
+- スコープは「リポジトリ[スコープ]」で、親にするスコープ（一番上）を選んでから「作成」します。ノードの割り当ては、スコープを選んで「割当て」です。
+- 監視の対象（スコープ）には、ノード1台だけでなく、スコープを選べます。
+- 監視の有効・無効は、「監視設定[一覧]」で監視を選んで切り替えます。
+
+</details>
+
+<details>
+<summary>答えを見る（自分で書いてから開く）</summary>
+
+1. 「リポジトリ[ノード]」→「作成」：ファシリティID `lab-gw`、ファシリティ名 `lab-gw`、プラットフォーム `Linux`、IPv4のアドレス `172.30.0.1`、ノード名 `lab-gw` →「登録」
+2. 「リポジトリ[スコープ]」で一番上のスコープを選んで「作成」：ファシリティID `LAB-SERVERS`、ファシリティ名 `LAB-SERVERS` →「登録」。作った `LAB-SERVERS` を選んで「割当て」→ Ctrl キーを押しながら `lab-srv1` と `lab-gw` を選んで「割当て」
+3. 「監視設定[一覧]」→「作成」→「PING監視（数値）」：監視項目ID `PING-LAB`、スコープ `LAB-SERVERS`、実行間隔 `30秒`、通知ID `EVENT-ALL` と `MAIL-ADMIN` →「登録」
+4. 「監視設定[一覧]」で `PING-SRV1` を選び、「無効」にする
+
+監視履歴[ステータス]には、`PING-LAB` の行が2つ（lab-srv1 と lab-gw）出ます。
+
+</details>
+
+### 期待される結果
+
+監視履歴[ステータス]に、`PING-LAB` で lab-srv1 と lab-gw の2行が「情報」で出ます。`PING-SRV1` の行は、無効にした後は更新されなくなります。
+
+### 何が起きているか
+
+- **スコープは、ノードのグループです。** 監視をスコープに対して作ると、スコープにノードを足すだけで、同じ監視が新しいノードにもかかります。監視する台数が多いときは、「スコープを先に設計し、監視はスコープ単位で作る」のが基本になります。
+- **同じ相手に同じ種類の監視を2つかけると、1つの障害でメールが2通届きます。** 監視を作り直すときや、移行で新しい設定に切り替えるときは、古い方を必ず無効にします。
+- 実行間隔を短くすると早く気づけますが、マネージャーと相手の負担が増えます。台数が多い環境では、「どれだけ早く気づく必要があるか」から間隔を決めます。
+
+## Step 6：画面に入れない・監視は異常なのに動いている・メールが来ない
+
+### やること
+
+障害を3つ仕込みます。**コマンドは示しません。** 表を埋め、1つ直すたびに、**予想 → 確かめたコマンドや画面 → 原因 → 直したこと**をメモに残します。
+
+**Proxmox の Shell**
+
+```bash
+# このハンズオンのフォルダに移動する
+cd /root/labs/202612-hinemos-manager
+# 障害を仕込む（中身は答えなので、先に読まない）
+bash break.sh
+```
+
+| 確かめること | 最初 | 直した後 |
+|---|---|---|
+| ブラウザで Hinemos の Web 画面にログインできる | | |
+| lab-srv1 の `PING-LAB` が「情報」になる | | |
+| 作業PC から lab-srv1 に SSH できる | | |
+| lab-srv1 を止めると、`rocky` にメールが届く | | |
+
+<details>
+<summary>ヒント：考え方</summary>
+
+- Step 2 の表を思い出します。**画面・監視・メールは、それぞれ別のサービス**が受け持っています。どれが動いていないかを、`systemctl` で確かめます。
+- 「Ping が返らない」ことと「サーバーが止まっている」ことは、同じではありません。lab-srv1 に SSH できるかどうかで、切り分けられます。
+- メールを送るのは Hinemos ですが、配るのは postfix です。Hinemos のログ（`/opt/hinemos/var/log/hinemos_manager.log`）にも手がかりが出ます。
+
+</details>
+
+### 期待される結果
+
+3つとも直せたら、答えを確かめます。
+
+<details>
+<summary>Web 画面にログインできない原因</summary>
+
+hinemos-mgr の **`hinemos_web`（Web クライアント）が止まっていました**。
+
+**hinemos-mgr**
+
+```bash
+# Hinemos の3つのサービスの状態を表示する
+systemctl is-active hinemos_pg hinemos_manager hinemos_web
+# Web クライアントを起動する
+sudo systemctl start hinemos_web
+```
+
+`hinemos_manager` は動いていたので、**画面に入れない間も監視は続いていました**。ログインし直すと、止まっていた間のイベントも監視履歴に残っています。「画面が見えない＝監視が止まった」ではありません。
+
+</details>
+
+<details>
+<summary>lab-srv1 が「危険」なのに、SSH はできる原因</summary>
+
+lab-srv1 が **ping に返事をしない設定**（`net.ipv4.icmp_echo_ignore_all=1`）になっていました。サーバーは動いていますが、Hinemos から見ると ping が返らないので「危険」になります。
+
+**lab-srv1**
+
+```bash
+# ping に返事をしない設定になっていないか表示する（1 なら返事をしない）
+sysctl net.ipv4.icmp_echo_ignore_all
+# 返事をするように戻す
+sudo sysctl -w net.ipv4.icmp_echo_ignore_all=0
+```
+
+現場では、ファイアウォールやサーバーの設定で ping を止めていることがよくあります。その場合は、Ping 監視の代わりに、**実際に使うサービスのポートに接続できるか**を見る監視（サービス・ポート監視）を使います。監視の方法は、「何が動いていれば正常と言えるか」から選びます。
+
+</details>
+
+<details>
+<summary>メールが届かない原因</summary>
+
+hinemos-mgr の **postfix（メールの配送）が止まっていました**。Hinemos は監視も通知も正しく動いていて、監視履歴にはイベントが出ます。メールを渡す相手（`127.0.0.1` の 25 番）がいないので、送れなかっただけです。
+
+**hinemos-mgr**
+
+```bash
+# postfix の状態を表示する
+systemctl status postfix --no-pager
+# Hinemos のログから、メールの送信に関する行を探す
+sudo grep -i mail /opt/hinemos/var/log/hinemos_manager.log | tail -5
+# postfix を起動する
+sudo systemctl start postfix
+```
+
+本番では、メールはマネージャーの外のメールサーバーに渡すことが多く（Hinemos の設定 `mail.smtp.host`）、そこが止まっても同じことが起きます。**通知の経路のどこで止まったか**を、「監視履歴にイベントはあるか（Hinemos までは正常）」→「メールサーバーに届いたか」の順に確かめます。
+
+</details>
+
+### 何が起きているか
+
+- 監視の仕組みは、**監視する（マネージャー）・記録する（DB）・見せる（Web クライアント）・知らせる（メール）**の部品が、それぞれ別に動いています。どこかが止まったときに、どの部品の問題かを最初に切り分けると、早く原因にたどり着けます。
+- 監視の「異常」は、相手の異常とは限りません。**監視の経路の異常**（ping が止められている、ファイアウォールで落とされている）でも、同じ「危険」になります。
+
+## 撤去の前に：考えてみる問い
+
+（🔍 は環境で確かめられる問い。撤去の前に取り組む）
+
+まず何も見ずに自分の答えをメモに書き、そのあとで確かめたり調べたりします。「調べる前」と「調べた後」の答えは分けて残します。
+
+- 🔍 Step 4 の `PING-SRV1`（実行間隔1分）で、lab-srv1 が止まってから「危険」のメールが届くまでに、最大で何分かかるでしょうか。通知の「重要度変化後の初回通知」のカウントを 3 にすると、どう変わるでしょうか。監視する台数が多い環境では、どちらにしますか。
+- 🔍 Step 2 の `ss` に出てきた待ち受けのポートのうち、firewalld で開けなかったものは何でしょうか。それぞれ、開けたままにすると何が困るでしょうか。
+- 監視の対象が何十台・何百台とあるとき、ノードを1台ずつ画面で登録するのは現実的ではありません。どんな方法がありそうでしょうか。
+- Hinemos のマネージャー自身が止まったら、誰がどうやって気づくでしょうか。
+- Hinemos のマネージャーにウイルス対策ソフトを入れるとき、気をつけることは何でしょうか。
+
+## 撤去
+
+### VM を削除する
+
+**Proxmox の Shell**
+
+```bash
+# このハンズオンのフォルダに移動する
+cd /root/labs/202612-hinemos-manager
+# VM 3台・snippets・持ち出した tar を削除し、残っていないか表示する
+bash destroy.sh
+```
+
+```
+VM 931: 停止・削除
+VM 932: 停止・削除
+VM 939: 停止・削除
+...
+==> 確認（何も表示されなければ撤去完了）
+```
+
+「確認」の下に何も表示されなければ完了です。念のため、VM の一覧でも確かめます。
+
+**Proxmox の Shell**
+
+```bash
+# 931・932・939 が無いことを確かめる（9000・9010・9100 は残っていてよい）
+qm list
+```
+
+### 残すもの
+
+| 残すもの | 理由 |
+|---|---|
+| テンプレート 9010（Rocky Linux 9） | シリーズの次の回で使う |
+| 内部ブリッジ `vmbr1` | シリーズの次の回で使う。不要になったら `envs/proxmox-nat/remove-nat-bridge.sh` で元に戻す |
+| ホスト用の鍵 `/root/.ssh/lab_hinemos` | シリーズの次の回で使う |
+
+次の回では、`collect-packages.sh` と `install-manager.sh`（[envs/202612-hinemos-manager](https://github.com/koikoi1998/koikoi-blog-20260723/tree/main/envs/202612-hinemos-manager)）で、Step 2 の終わりの状態までまとめて作り直します。

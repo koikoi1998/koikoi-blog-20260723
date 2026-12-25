@@ -24,6 +24,15 @@
 | 6 | Claude | 補足をすべて読んだら「まとめて」。まとめ記事（`summary.md`、最後に復習カード）を書き、`scripts/make-anki.py` で Anki 用の `.apkg` を作り、`status: done` にする。メモとログは `memo/_history.md` に要点をまとめて削除する |
 | 7 | 自分 | まとめ記事のリンクから `.apkg` を iPhone の Safari でダウンロードし、AnkiMobile に取り込んで移動時間に復習する |
 
+## シリーズ
+
+ハンズオンは、続けて読む流れごとにシリーズに分ける（定義は `src/lib/series.ts`、一覧は `/series/`）。
+
+| シリーズ | 内容 | 状態 |
+|---|---|---|
+| ネットワークの基礎 | Linux と Cisco IOS（CML）で、CCNA の範囲を作って壊して直す | 6本済。次は OSPF（Hinemos シリーズの後に再開） |
+| Hinemos で運用管理を学ぶ | 構築と監視の基本 → サーバー監視 → ネットワーク機器と Syslog → ジョブ → 移行の段取り（全5本の予定） | 1本目を作成済み・未着手（202612-hinemos-manager） |
+
 ## 次にやりたいハンズオン（候補）
 
 進行中のハンズオンが終わってから、1本ずつ選ぶ。ここは候補を書き留めるだけで、カリキュラムにはしない。
@@ -74,14 +83,18 @@ src/content/handson/<lab-id>/   1ハンズオン = 1フォルダ（lab-id は YY
   notes/01-xxx.md               補足解説（必要な数だけ）
   summary.md                    まとめ
 envs/<lab-id>/                  ハンズオン環境のコード（docker-compose / Terraform / Proxmox 用スクリプトなど）
+envs/proxmox-template/          Proxmox 共通の cloud-init テンプレート（9000 Ubuntu・9010 Rocky Linux 9）
+envs/proxmox-nat/               Proxmox 共通の NAT 用内部ブリッジ（vmbr1）
 templates/                      記事・メモ・環境READMEのひな形
 scripts/new-lab.mjs             新しいハンズオンの枠を作るスクリプト
 src/pages/                      トップページ（状態ごとの一覧＝サイトマップ）と記事ページ
 src/lib/handson.ts              ハンズオン単位にまとめる処理
+src/lib/series.ts               シリーズの定義（キー・名前・説明）。各ハンズオンは frontmatter の series でここを指す
 CLAUDE.md                       Claude が記事を書くときのルール
 ```
 
 トップページは各ハンズオンの `status`（未着手 / 実施中 / 完了）ごとに、ハンズオン → 補足 → まとめのツリーを自動で表示する。サイトマップを手で更新する必要はない。
+シリーズのページ（`/series/`）は、シリーズごとにハンズオンを公開日の古い順（＝読む順）に自動で並べる。記事のページにも、シリーズの何番目かと、同じシリーズのハンズオンの一覧が出る。
 
 ## コマンド
 

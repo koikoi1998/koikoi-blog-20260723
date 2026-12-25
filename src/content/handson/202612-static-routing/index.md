@@ -2,6 +2,7 @@
 title: "サブネット設計とスタティックルート：予備の経路を作り、切り替わりを確かめる"
 description: "1つのアドレス範囲を用途ごとに切り分け、ルーター3台にスタティックルートを書く。予備の経路への切り替わりを確かめ、通るのに設計どおりでないネットワークを直す"
 kind: handson
+series: network
 status: done
 env: [proxmox]
 tags: [network, cisco, routing, subnet, static-route, troubleshooting, cml]

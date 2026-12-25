@@ -2,6 +2,7 @@
 title: "VM の作成をスクリプトにする：前回のルーター環境を、1コマンドで・再起動しても消えない形で作る"
 description: "前回手で組んだルーターとクライアント2台を、qm コマンドを1つずつ打って作り、それを自分でスクリプトにまとめる。ルーターの転送と NAT は cloud-init の user-data で設定し、再起動しても消えないようにする"
 kind: handson
+series: network
 status: done
 env: [proxmox]
 tags: [proxmox, qm, cloud-init, bash, script, network]

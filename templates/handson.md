@@ -2,6 +2,7 @@
 title: "{{TITLE}}"
 description: "このハンズオンで何ができるようになるかを1文で"
 kind: handson
+series: network       # src/lib/series.ts のキー
 status: todo
 env: [proxmox]
 tags: []

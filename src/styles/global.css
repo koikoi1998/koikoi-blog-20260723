@@ -350,3 +350,65 @@ img {
 /* 折りたたみ（ハンズオンの答え・ヒント） */
 details { margin: 1rem 0; padding: 0.6rem 1rem; border: 1px solid #8886; border-radius: 6px; }
 details > summary { cursor: pointer; font-weight: 600; }
+
+/* ---------- series ---------- */
+
+.site-links {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+
+.site-links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-links a:hover {
+  color: var(--fg);
+}
+
+.series-chip {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.series-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.series-group {
+  margin: 2rem 0;
+}
+
+.series-desc {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.series-list {
+  padding-left: 1.5rem;
+}
+
+.series-list li {
+  margin: 0.5rem 0;
+}
+
+.series-list .status {
+  margin-left: 0.5rem;
+}
+
+.series-extra {
+  margin-left: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

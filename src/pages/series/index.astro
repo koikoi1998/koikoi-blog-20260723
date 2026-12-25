@@ -1,0 +1,42 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getLabs, groupBySeries, statusLabel, urlOf } from "../../lib/handson";
+
+const groups = groupBySeries(await getLabs());
+---
+
+<BaseLayout title="シリーズ" description="ハンズオンをシリーズごとに、読む順に並べた一覧">
+  <section class="intro">
+    <h1>シリーズ</h1>
+    <p>ハンズオンをまとまりごとに、読む順（公開の古い順）に並べています。各回は前の回の環境や知識を前提にしています。</p>
+  </section>
+
+  {
+    groups.map((group) => (
+      <section class="series-group" id={group.id}>
+        <h2>
+          {group.title}
+          <span class="count">{group.labs.length}回</span>
+        </h2>
+        {group.description && <p class="series-desc">{group.description}</p>}
+        <ol class="series-list">
+          {group.labs.map((lab) => (
+            <li>
+              <a href={urlOf(lab.handson)}>{lab.handson.data.title}</a>
+              <span class={`status status-${lab.handson.data.status ?? "todo"}`}>
+                {statusLabel[lab.handson.data.status ?? "todo"]}
+              </span>
+              {(lab.notes.length > 0 || lab.summary) && (
+                <span class="series-extra">
+                  {lab.notes.length > 0 && `補足 ${lab.notes.length}本`}
+                  {lab.notes.length > 0 && lab.summary && "・"}
+                  {lab.summary && <a href={urlOf(lab.summary)}>まとめ</a>}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</BaseLayout>

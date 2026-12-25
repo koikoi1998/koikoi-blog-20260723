@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# 持ち込んだローカルのリポジトリから、Hinemos マネージャーと Web クライアントを入れて起動する。
+# インターネットにはつながなくてよい。SELinux は事前に無効にしておく（要再起動）。
+# 実行場所: Hinemos マネージャーにする VM。root で実行する
+set -euo pipefail
+
+# ===== 環境に合わせて変更する値 =====
+REPO_DIR=/root/hinemos-offline
+PACKAGES="java-1.8.0-openjdk vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump
+google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld"
+# 外から受ける通信（Web 画面・Syslog・SNMP トラップ）。エージェントを使う回で 8083/tcp を足す
+OPEN_PORTS="80/tcp 514/tcp 514/udp 162/udp"
+# ====================================
+
+[[ "$(getenforce)" == "Disabled" ]] || { echo "SELinux が無効になっていません（getenforce: $(getenforce)）"; exit 1; }
+
+echo "==> 持ち込んだファイルが壊れていないか"
+(cd "$REPO_DIR" && sha256sum --quiet -c SHA256SUMS)
+
+DNF="dnf -y -q --disablerepo=* --repofrompath=offline,file://$REPO_DIR --setopt=offline.gpgcheck=0"
+
+echo "==> 依存パッケージ"
+$DNF install $PACKAGES
+
+echo "==> 日本語のロケール（Hinemos はインストール時の LANG を引き継ぐ）"
+localectl set-locale LANG=ja_JP.UTF-8
+export LANG=ja_JP.UTF-8
+
+echo "==> Hinemos マネージャーと Web クライアント"
+$DNF install hinemos-*-manager hinemos-*-web
+
+echo "==> 起動"
+systemctl enable --now postfix firewalld
+systemctl start hinemos_manager hinemos_web
+
+echo "==> ファイアウォール"
+for p in $OPEN_PORTS; do firewall-cmd -q --permanent --add-port="$p"; done
+firewall-cmd -q --reload
+firewall-cmd --list-ports
+
+echo "完了。マネージャーの起動には1〜2分かかります。"

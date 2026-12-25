@@ -1,19 +1,22 @@
 ---
 import { render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getLabs, readingOrder, statusLabel, envLabel, urlOf, formatDate, type Entry, type Lab } from "../../lib/handson";
+import { getLabs, readingOrder, seriesOf, statusLabel, envLabel, urlOf, formatDate, type Entry, type Lab } from "../../lib/handson";
 
 export async function getStaticPaths() {
   const labs = await getLabs();
-  return labs.flatMap((lab) => readingOrder(lab).map((entry) => ({ params: { slug: entry.id }, props: { entry, lab } })));
+  return labs.flatMap((lab) =>
+    readingOrder(lab).map((entry) => ({ params: { slug: entry.id }, props: { entry, lab, inSeries: seriesOf(lab, labs) } })),
+  );
 }
 
 interface Props {
   entry: Entry;
   lab: Lab;
+  inSeries: ReturnType<typeof seriesOf>;
 }
 
-const { entry, lab } = Astro.props;
+const { entry, lab, inSeries } = Astro.props;
 const { Content } = await render(entry);
 const order = readingOrder(lab);
 const index = order.findIndex((e) => e.id === entry.id);
@@ -40,6 +43,11 @@ const hasUpdate = updatedDate && updatedDate.getTime() !== pubDate.getTime();
       {status && <span class={`status status-${status}`}>{statusLabel[status]}</span>}
       {env?.map((e) => <span class="env">{envLabel[e]}</span>)}
     </div>
+    {inSeries && (
+      <p class="series-note">
+        シリーズ「<a href={`/series/#${inSeries.group.id}`}>{inSeries.group.title}</a>」の第{inSeries.number}回（全{inSeries.group.labs.length}回）
+      </p>
+    )}
     <h1>{entry.data.title}</h1>
     <div class="article-meta">
       <span>公開: {formatDate(pubDate)}</span>
@@ -60,6 +68,19 @@ const hasUpdate = updatedDate && updatedDate.getTime() !== pubDate.getTime();
         ))}
       </ol>
     </aside>
+
+    {inSeries && (
+      <aside class="lab-toc">
+        <h2>シリーズ「{inSeries.group.title}」</h2>
+        <ol>
+          {inSeries.group.labs.map((l) => (
+            <li class={l.id === lab.id ? "current" : ""}>
+              {l.id === lab.id ? <span>{l.handson.data.title}</span> : <a href={urlOf(l.handson)}>{l.handson.data.title}</a>}
+            </li>
+          ))}
+        </ol>
+      </aside>
+    )}
 
     {
       (prev || next) && (

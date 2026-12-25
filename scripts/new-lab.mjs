@@ -29,6 +29,8 @@ const fill = (name) =>
 fs.mkdirSync(contentDir, { recursive: true });
 fs.mkdirSync(envDir, { recursive: true });
 fs.writeFileSync(path.join(contentDir, "index.md"), fill("handson.md"));
-fs.writeFileSync(path.join(envDir, "README.md"), fill("env-README.md"));
+// 環境のファイルを先に書いていることがあるので、README が既にあれば上書きしない
+const envReadme = path.join(envDir, "README.md");
+if (!fs.existsSync(envReadme)) fs.writeFileSync(envReadme, fill("env-README.md"));
 
 console.log(`作成しました:\n  ${path.relative(root, contentDir)}/index.md\n  ${path.relative(root, envDir)}/README.md`);

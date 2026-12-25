@@ -2,6 +2,7 @@
 title: "Linuxルーターで2つのネットワークをつなぎ、パケットの流れを目で見る"
 description: "ルーターVM 1台とクライアントVM 2台をProxmox上に作り、「つながらない」を1つずつ直しながら、ARP・ルーティング・TTL・NATの動きをtcpdumpで確かめる"
 kind: handson
+series: network
 status: done
 env: [proxmox]
 tags: [network, routing, arp, nat, tcpdump, linux]

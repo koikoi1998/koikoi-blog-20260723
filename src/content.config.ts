@@ -1,5 +1,6 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
+import { seriesIds } from "./lib/series";
 
 /**
  * 1ハンズオン = src/content/handson/<lab-id>/ フォルダ1つ。
@@ -18,6 +19,8 @@ const handson = defineCollection({
     status: z.enum(["todo", "doing", "done"]).optional(),
     // ハンズオン記事にだけ付ける実施環境
     env: z.array(z.enum(["codespaces", "docker", "proxmox", "aws"])).optional(),
+    // ハンズオン記事にだけ付けるシリーズ（src/lib/series.ts のキー）
+    series: z.enum(seriesIds).optional(),
     // 補足解説の並び順(notes/ のファイル名の番号と揃える)
     order: z.number().optional(),
     tags: z.array(z.string()).default([]),
