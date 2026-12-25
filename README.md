@@ -42,7 +42,7 @@
 | VLAN・トランク・VLAN 間ルーティング | 2.1 / 2.2 | 済（202612-vlan-trunk） |
 | Cisco IOS の基本操作（SVI・SSH・設定の保存と転送・CDP/LLDP） | 2.1 / 2.3 / 2.4 / 4.1 / 4.2 | 済（202612-cisco-ios-basics） |
 | STP と EtherChannel（LACP） | 2.1 / 2.5 | 済（202612-stp-etherchannel） |
-| サブネット設計とスタティックルート（フローティング含む） | 1.3 / 3.1 / 3.2 | 実施中（202612-static-routing） |
+| サブネット設計とスタティックルート（フローティング含む） | 1.3 / 3.1 / 3.2 | 済（202612-static-routing） |
 | OSPF | 3.3 | |
 | IPv6（アドレス・スタティック・OSPFv3） | 1.4 / 3.2 / 3.3 | |
 | DHCP（サーバー・リレー）と DNS レコード | 1.7 / 4.4 | |
