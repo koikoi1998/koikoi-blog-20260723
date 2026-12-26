@@ -17,7 +17,9 @@ OPEN_PORTS="80/tcp 514/tcp 514/udp 162/udp"
 echo "==> 持ち込んだファイルが壊れていないか"
 (cd "$REPO_DIR" && sha256sum --quiet -c SHA256SUMS)
 
-DNF="dnf -y -q --disablerepo=* --repofrompath=offline,file://$REPO_DIR --setopt=offline.gpgcheck=0"
+# 前に読んだ目次が残っていると、持ち込み直した新しいパッケージが見えないので、捨ててから毎回読み直す
+dnf -q clean all
+DNF="dnf -y -q --disablerepo=* --repofrompath=offline,file://$REPO_DIR --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
 
 echo "==> 依存パッケージ"
 $DNF install $PACKAGES

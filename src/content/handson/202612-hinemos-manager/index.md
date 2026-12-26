@@ -335,8 +335,10 @@ ip route
 getenforce
 # 持ち込んだファイルが壊れていないか（何も表示されず OK が出れば一致）
 cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
-# 以降の dnf を、持ち込んだリポジトリだけに向ける（長いので変数にする）
-DNF="dnf -y --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0"
+# 前に読んだリポジトリの目次が残っていれば捨てる（持ち込み直したときに、古い目次が使われないように）
+dnf clean all
+# 以降の dnf を、持ち込んだリポジトリだけに向け、毎回目次を読み直す（長いので変数にする）
+DNF="dnf -y --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
 # Hinemos が必要とするパッケージを入れる
 $DNF install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
 # OS の言語を日本語にする（Hinemos はインストール時の言語の設定を引き継ぐ）
@@ -425,7 +427,10 @@ OK
 <details>
 <summary>パッケージを入れるところで「cannot install both glibc-…」と出た場合</summary>
 
-持ち込んだリポジトリに、新しい glibc はあるが、テンプレートに入っている英語の言語パック（`glibc-langpack-en`）の新しい版が無い、という意味です。Step 1 の③（glibc の仲間の最新版）が抜けています。この時点では何もインストールされていないので、lab-dl でフォルダを消して Step 1 をやり直し、持ち込み直してから、Step 2 の `sha256sum` から続けます。
+持ち込んだリポジトリに、新しい glibc はあるが、テンプレートに入っている英語の言語パック（`glibc-langpack-en`）の新しい版が無い、という意味です。原因は2つ考えられます。
+
+1. **Step 1 の③（glibc の仲間の最新版）が抜けている**：`ls /root/hinemos-offline/glibc-langpack-*` に `glibc-langpack-en` が無ければこれです。この時点では何もインストールされていないので、lab-dl でフォルダを消して Step 1 をやり直し、持ち込み直してから、Step 2 の `sha256sum` から続けます。
+2. **dnf が、前に読んだ古い目次を使っている**：`glibc-langpack-en` の新しい版がフォルダにあるのに同じエラーが出るなら、これです。dnf は読んだ目次を保存して使い回すので、フォルダを持ち込み直しても、古い目次のままだと新しいパッケージが見えません。出力の `Last metadata expiration check: 1:00:34 ago` のように、少し前の時刻が出ているのが目印です。`dnf clean all` で捨ててから、やり直します（記事の手順には最初から入れてあります）。
 
 ```
 Error:
