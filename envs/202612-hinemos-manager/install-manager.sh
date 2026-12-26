@@ -6,8 +6,10 @@ set -euo pipefail
 
 # ===== 環境に合わせて変更する値 =====
 REPO_DIR=/root/hinemos-offline
-PACKAGES="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat
-lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld"
+# collect-packages.sh と同じ一覧（日本語の言語パックは、この VM の glibc と同じ版）
+MANUAL_PACKAGES="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils
+sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts"
+EXTRA_PACKAGES="glibc-langpack-ja-$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc) postfix s-nail"
 # 外から受ける通信（Web 画面・Syslog・SNMP トラップ）。エージェントを使う回で 8083/tcp を足す
 OPEN_PORTS="80/tcp 514/tcp 514/udp 162/udp"
 # ====================================
@@ -21,15 +23,16 @@ echo "==> 持ち込んだファイルが壊れていないか"
 dnf -q clean all
 DNF="dnf -y -q --disablerepo=* --repofrompath=offline,file://$REPO_DIR --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
 
-echo "==> 依存パッケージ"
-$DNF install $PACKAGES
+echo "==> 依存パッケージ（弱い依存は入れない）"
+$DNF install --setopt=install_weak_deps=False $MANUAL_PACKAGES $EXTRA_PACKAGES
 
 echo "==> 日本語のロケール（Hinemos はインストール時の LANG を引き継ぐ）"
 localectl set-locale LANG=ja_JP.UTF-8
+localectl status | grep "System Locale"
 export LANG=ja_JP.UTF-8
 
 echo "==> Hinemos マネージャーと Web クライアント"
-$DNF install hinemos-*-manager hinemos-*-web
+$DNF install --setopt=install_weak_deps=False hinemos-*-manager hinemos-*-web
 
 echo "==> 起動"
 systemctl enable --now postfix firewalld

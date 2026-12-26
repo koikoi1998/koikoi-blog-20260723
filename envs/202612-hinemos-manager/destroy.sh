@@ -14,6 +14,8 @@ for id in $ALL_IDS; do
 done
 rm -fv "$SNIPPET_DIR/$VENDOR_SNIPPET" "$KEYS_FILE"
 rm -fv /root/hinemos-offline.tar
+# 作り直した VM は SSH の鍵（ホスト鍵）が変わるので、ホストに記録された古い鍵を消す
+for ip in $MGR_IP $SRV_IP $DL_IP; do ssh-keygen -R "$ip" &>/dev/null || true; done
 
 echo
 echo "==> 確認（何も表示されなければ撤去完了）"

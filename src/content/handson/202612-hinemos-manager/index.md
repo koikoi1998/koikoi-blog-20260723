@@ -242,10 +242,17 @@ VM 939: 起動
 | `zip` | メンテナンススクリプトを使うときは必須（表 2-2-1-4） | 入れる |
 | `wsmancli` | Windows サービス監視を使うときは必須（表 2-2-1-5） | Windows のサーバーを監視するなら入れる |
 | `java-1.8.0-openjdk-devel`・`sysstat`・`lsof`・`tcpdump` | 推奨 | 入れる（障害のときの調査に使う） |
-| `glibc-langpack-ja` | **マニュアルに無い**。マニュアルは「`LANG` が `ja_JP.UTF-8` であること」を求めていて（2.2.1.5・2.2.2.5）、そのための日本語の言語データ | OS を日本語でインストールしてあれば最初から入っている。最小構成や、今回のようなクラウド用のイメージは英語だけなので、入れる |
+| `glibc-langpack-ja` | **マニュアルに無い**。マニュアルは「`LANG` が `ja_JP.UTF-8` であること」を求めていて（2.2.1.5・2.2.2.5）、そのための日本語の言語データ。**インストール先の glibc と同じ版を指定する**（下の「何が起きているか」） | OS を日本語でインストールしてあれば最初から入っている。最小構成や、今回のようなクラウド用のイメージは英語だけなので、入れる |
 | `postfix`・`s-nail` | **マニュアルに無い**。ラボにはメールサーバーが無いので、マネージャー自身にメールサーバーを置き、届いたメールを読むため | 入れない。社内のメールサーバーを、Hinemos の設定（`mail.smtp.host`）で指定する |
-| `firewalld` | **マニュアルに無い**（OS の機能。テンプレートに最初から入っている） | 社内のルールに従う。マニュアル 2.2.9 のポートの一覧を元に、開けるポートを決める |
+| `firewalld` | **集めない**。OS の標準の機能で、テンプレートに最初から入っている（一覧に入れると、入っているものが新しい版に更新されてしまう） | 社内のルールに従う。マニュアル 2.2.9 のポートの一覧を元に、開けるポートを決める |
 | `dnf-plugins-core`・`createrepo_c` | **マニュアルに無い**。集めて持ち込むための道具で、lab-dl にだけ入れる | インストール先が社内のリポジトリ（Red Hat Satellite やミラー）につながるなら不要 |
+
+入れ方には、マニュアルに無い決まりを2つ足します。どちらも「**マニュアルの要件を満たしたうえで、入るものを必要な分だけにし、何度やっても同じ結果にする**」ためです。
+
+| 決まり | 理由 |
+|---|---|
+| **弱い依存は入れない**（`--setopt=install_weak_deps=False`） | 弱い依存は「あると便利」という扱いのパッケージで、無くても動きます。入れると、Java が「あると便利」とする画面・音声まわりのソフト（`flatpak`・`pipewire` など）まで入り、数が倍ほどに増えます。マニュアルの必須・推奨にも含まれません |
+| **すでに入っている OS のパッケージを更新しない** | Hinemos の導入と OS の更新を混ぜないためです。混ぜると、問題が起きたときに、どちらが原因かを切り分けにくくなります。OS の更新は、別の作業として計画して行います |
 
 **lab-dl**
 
@@ -260,16 +267,16 @@ mkdir -p /root/hinemos-offline && cd /root/hinemos-offline
 curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0_2/hinemos-7.2-manager-7.2.0-2.el9.x86_64.rpm
 # Hinemos の Web クライアントを取ってくる（リリース番号2では更新されていないので、最初の 7.2.0 のもの）
 curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0/hinemos-7.2-web-7.2.0-1.el9.x86_64.rpm
-# 集めるパッケージの一覧を変数にする（上の表のうち、lab-dl でだけ使う道具を除いたもの）
-PKGS="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld"
-# ① この VM に入れるとしたら必要になるものを、入れずにダウンロードだけする（入っている部品の更新も含む）
-dnf -y install --downloadonly --downloaddir=. $PKGS
+# この VM の glibc の版を調べる（hinemos-mgr と同じテンプレートなので、同じ版のはず）
+GLIBC_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc); echo $GLIBC_VER
+# 集めるパッケージの一覧（マニュアルの必須・推奨と、上の表で足すもの。日本語の言語パックは glibc と同じ版）
+PKGS="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER postfix s-nail"
+# ① この VM に入れるとしたら必要になるものを、入れずにダウンロードだけする（弱い依存は除く）
+dnf -y install --downloadonly --downloaddir=. --setopt=install_weak_deps=False $PKGS
 # パッケージを集める道具（dnf download）と、リポジトリの目次を作る道具を入れる
 dnf -y install dnf-plugins-core createrepo_c
-# ② 依存するものを、この VM に入っているかどうかに関係なく「すべて」集める
-dnf download --resolve --alldeps --destdir . $PKGS
-# ③ glibc の仲間（言語パックなど）の最新版も集める
-dnf download --arch x86_64 --arch noarch --destdir . $(rpm -qa --qf '%{NAME}\n' 'glibc*' | sort -u)
+# ② 依存するものを、この VM に入っているかどうかに関係なく「すべて」集める（保険）
+dnf download --resolve --alldeps --arch x86_64 --arch noarch --destdir . $PKGS
 # 集めた rpm から、リポジトリの目次（repodata）を作る
 createrepo_c .
 # 持ち込んだ先で照合するため、全ファイルのハッシュ値を記録する
@@ -296,25 +303,27 @@ ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.3
 ```
 HTTP/2 200
 ...
-447
-668M	.
+2.34-272.0.1.el9_8
+...
+430
+665M	.
 ```
 
-rpm の数と大きさは、その時点のパッケージの版によって少し変わります。ホストに `hinemos-offline.tar`（約670MB）ができ、マネージャーに展開されれば完了です。
+1行目の glibc の版は、テンプレートの版によって変わります（Step 2 で、hinemos-mgr と同じかを確かめます）。rpm の数と大きさは、その時点のパッケージの版によって少し変わります。ホストに `hinemos-offline.tar`（約670MB）ができ、マネージャーに展開されれば完了です。
 
 ### 何が起きているか
 
 - **集めたフォルダは「持ち運べるリポジトリ」です。** `createrepo_c` で目次（`repodata`）を作っておくと、持ち込んだ先で `dnf` が普段のリポジトリと同じように扱い、**必要なものだけを選んで入れて**くれます。rpm を1つずつ `rpm -ivh` する必要はありません。
-- **集め方を3つ重ねているのは、どれか1つだと漏れが出るためです。**
+- **集め方を2つ重ねているのは、どちらか1つだと漏れが出ることがあるためです。**
 
 | 集め方 | 集まるもの | これだけだと漏れるもの |
 |---|---|---|
-| ① `dnf install --downloadonly` | この VM に実際に入れるときに必要なもの。**すでに入っている部品の更新**も含む | この VM にすでに入っている部品（インストール先に無ければ足りなくなる） |
-| ② `dnf download --resolve --alldeps` | 依存するものすべて（この VM に入っているかどうかに関係なく） | すでに入っている部品のうち、**依存関係の上では関係ないが、一緒に更新が必要なもの** |
-| ③ glibc の仲間の最新版 | glibc・言語パックなど | — |
+| ① `dnf install --downloadonly` | この VM に実際に入れるときに必要なもの | この VM にすでに入っている部品（インストール先に無ければ足りなくなる） |
+| ② `dnf download --resolve --alldeps` | 依存するものすべて（この VM に入っているかどうかに関係なく） | — |
 
-- ②だけで漏れる典型が **glibc の言語パック**です。`glibc-langpack-ja` の最新版は、最新の glibc を必要とします。ところが glibc と言語パック（英語の `glibc-langpack-en` も）は**必ず同じ版にそろえる**決まりがあるので、glibc を新しくするなら、テンプレートに入っている英語の言語パックも新しくする必要があります。英語の言語パックは日本語の言語パックの「依存先」ではないので、②では集まりません。持ち込んだ先で `cannot install both glibc-…` というエラーになります（実際にこのエラーで止まりました）。
-- ①は「同じテンプレートから作った VM なら、インストール先と同じ結果になる」ことを使っています。②と③は、ダウンロード用の VM とインストール先が少し違っても足りるようにするための保険です。
+  ①は「同じテンプレートから作った VM なら、インストール先と同じ結果になる」ことを使っています。②は、ダウンロード用の VM とインストール先が少し違っても足りるようにするための保険です。フォルダには使わないものも入りますが、インストールするときに `dnf` が必要なものだけを選びます。
+- **日本語の言語パックは、glibc（OS の基本の部品）と同じ版を指定します。** glibc と言語パック（英語の `glibc-langpack-en` も）は、**必ず同じ版にそろえる**決まりがあります。版を指定しないと最新の言語パックが選ばれ、それに合わせて glibc と英語の言語パックまで更新が必要になります（このハンズオンを作るときに、それで `cannot install both glibc-…` というエラーになりました）。Oracle Linux・RHEL のリポジトリには古い版も残っているので、インストール先と同じ版を選べます。
+- **再現性は「集めたフォルダ」で担保します。** リポジトリの中身は日々新しくなるので、同じコマンドでも、後日実行すると違う版が集まります。本番では、検証で使ったフォルダ（と `SHA256SUMS`）をそのまま保管し、本番にも同じものを持ち込みます。
 - 現場では、この tar ファイルを USB メモリや、ファイルの受け渡し用のサーバーで運びます。**運ぶ前と後でハッシュ値を照合**するのは、途中で壊れていないことと、すり替わっていないことを確かめるためです。
 - ダウンロード用の VM は、**インストール先と同じ OS・同じメジャーバージョン（今回は Oracle Linux 9）**にします。版が違うと、集めたパッケージが入らないことがあります。
 
@@ -335,18 +344,22 @@ ip route
 getenforce
 # 持ち込んだファイルが壊れていないか（何も表示されず OK が出れば一致）
 cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
+# この VM の glibc の版を調べ、持ち込んだ日本語の言語パックと同じ版があるか確かめる
+GLIBC_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc); ls glibc-langpack-ja-$GLIBC_VER.*
 # 前に読んだリポジトリの目次が残っていれば捨てる（持ち込み直したときに、古い目次が使われないように）
 dnf clean all
-# 以降の dnf を、持ち込んだリポジトリだけに向け、毎回目次を読み直す（長いので変数にする）
-DNF="dnf -y --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
-# Hinemos が必要とするパッケージを入れる
-$DNF install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
+# 以降の dnf を、持ち込んだリポジトリだけに向け、毎回目次を読み直す（長いので変数にする。-y は付けず、入るものを見てから y を押す）
+DNF="dnf --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
+# Hinemos が必要とするパッケージを入れる（Step 1 と同じ一覧。弱い依存は入れない。Upgrading の欄が無いことを確かめてから y）
+$DNF --setopt=install_weak_deps=False install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER postfix s-nail
 # OS の言語を日本語にする（Hinemos はインストール時の言語の設定を引き継ぐ）
 localectl set-locale LANG=ja_JP.UTF-8
+# 設定されたことを確かめる
+localectl status
 # 今のシェルにも反映する
 export LANG=ja_JP.UTF-8
 # Hinemos のマネージャーと Web クライアントを入れる
-$DNF install hinemos-7.2-manager hinemos-7.2-web
+$DNF --setopt=install_weak_deps=False install hinemos-7.2-manager hinemos-7.2-web
 # マネージャーの言語が日本語になったか（マニュアル 2.3.1 の手順4）
 grep "export LANG" /opt/hinemos/etc/hinemos.cfg
 # マネージャーと Web クライアントを起動する（マネージャーは起動に1〜2分かかる）
@@ -425,23 +438,38 @@ OK
 （インターフェースの名前は、`eth0` ではなく `ens18` などになることもあります）
 
 <details>
-<summary>パッケージを入れるところで「cannot install both glibc-…」と出た場合</summary>
+<summary>パッケージが入らない・Upgrade の行が出る場合</summary>
 
-持ち込んだリポジトリに、新しい glibc はあるが、テンプレートに入っている英語の言語パック（`glibc-langpack-en`）の新しい版が無い、という意味です。原因は2つ考えられます。
+| 出力 | 原因 | 対応 |
+|---|---|---|
+| `ls glibc-langpack-ja-…` が「そのようなファイルはありません」 | lab-dl と hinemos-mgr の glibc の版が違う（どちらかで OS を更新した） | lab-dl の `GLIBC_VER` を hinemos-mgr の値にして、Step 1 をやり直す |
+| `cannot install both glibc-…` | 版を指定せずに日本語の言語パックを入れようとした（最新の言語パックが、最新の glibc を必要とする） | 一覧の `glibc-langpack-ja-$GLIBC_VER` を確かめる |
+| 持ち込み直したのに、前と同じエラー | dnf が、前に読んだ古い目次を使っている。`Last metadata expiration check: 1:00:34 ago` のように、少し前の時刻が出ているのが目印 | `dnf clean all` で捨ててから、やり直す（記事の手順には最初から入れてある） |
+| `Upgrade` の行がある | 一覧に、すでに入っているパッケージ（`firewalld` など）を書いた | `N` で止め、一覧を Step 1 と見比べる |
 
-1. **Step 1 の③（glibc の仲間の最新版）が抜けている**：`ls /root/hinemos-offline/glibc-langpack-*` に `glibc-langpack-en` が無ければこれです。この時点では何もインストールされていないので、lab-dl でフォルダを消して Step 1 をやり直し、持ち込み直してから、Step 2 の `sha256sum` から続けます。
-2. **dnf が、前に読んだ古い目次を使っている**：`glibc-langpack-en` の新しい版がフォルダにあるのに同じエラーが出るなら、これです。dnf は読んだ目次を保存して使い回すので、フォルダを持ち込み直しても、古い目次のままだと新しいパッケージが見えません。出力の `Last metadata expiration check: 1:00:34 ago` のように、少し前の時刻が出ているのが目印です。`dnf clean all` で捨ててから、やり直します（記事の手順には最初から入れてあります）。
-
-```
-Error:
- Problem: cannot install both glibc-2.34-290.0.1.el9_9.3.x86_64 from offline and glibc-2.34-272.0.1.el9_8.x86_64 from @System
-  - package glibc-langpack-ja-2.34-290.0.1.el9_9.3.x86_64 from offline requires glibc = 2.34-290.0.1.el9_9.3, but none of the providers can be installed
-  - package glibc-langpack-en-2.34-272.0.1.el9_8.x86_64 from @System requires glibc = 2.34-272.0.1.el9_8, but none of the providers can be installed
-```
-
-エラーのとおり `--allowerasing` を付けると、英語の言語パックを**消して**進めてしまいます。何が消えるかを確かめずに付けてはいけません。
+エラーで `--allowerasing` を勧められても、付けてはいけません。入っているパッケージを**消して**進めてしまいます。
 
 </details>
+
+パッケージを入れるときは、`y` を押す前に、一覧の最後の `Transaction Summary` を確かめます。**`Install` だけで、`Upgrade` の行が無い**ことが、OS のパッケージを更新していない証拠です。
+
+```
+Transaction Summary
+==================================================================================================
+Install  1xx Packages
+
+Total size: 2xx M
+Installed size: xxx M
+Is this ok [y/N]:
+```
+
+数は 100 個台になります（マニュアルの必須の `java-1.8.0-openjdk` が、画面まわりの部品を多く必要とするため）。`localectl status` は次のように表示されます。
+
+```
+   System Locale: LANG=ja_JP.UTF-8
+       VC Keymap: (unset)
+      X11 Layout: (unset)
+```
 
 Hinemos のインストールの最後に、次のように表示されます。
 
@@ -492,9 +520,8 @@ Hinemos は、3つのサービスでできています。
 - **`localectl`・`postfix`・`firewalld` の操作は、マニュアルには書かれていない OS 側の作業です。** マニュアルが求めているのは「`LANG` が `ja_JP.UTF-8` であること」「必要なポートで通信できること」までで、その実現方法は OS の手順になります。postfix はラボだけのもので、本番では社内のメールサーバーを使います（Step 1 の表）。
 - **Web クライアントは「画面の係」で、監視そのものはしていません。** Web クライアントを止めても、マネージャーは監視とメールを続けます（Step 6 で体験します）。
 - **ファイアウォールは、外から受ける必要がある口だけを開けます。** 24001（DB）は全部の待ち受け（`0.0.0.0`）になっていますが、外から触らせる理由はありません。開けたままにすると、DB に直接つながれる危険があります。
-- **頼んだのは17個でも、実際には約270個が入ります**（`Install 262 Packages`・`Upgrade 7 Packages` のように表示されます）。多くは Java が必要とする画面まわりの部品（`gtk3`・`libX11` など）です。ほかに、`Installing weak dependencies:` の欄に出る「弱い依存」（`flatpak`・`pipewire` など）があります。弱い依存は「あると便利」という扱いのもので、無くても動きます。`--setopt=install_weak_deps=False` を付けると入らなくなります。本番では、余計なものを入れない方が更新の手間も攻撃される入口も減ります。ただ、付けた状態でマニュアルどおり動くかを検証してから決めます（このハンズオンは付けずに進めます）。
-- **すでに入っていたパッケージも更新されます。** 今回は `glibc` の仲間のほか、`firewalld`・`tar` も新しくなりました（`Upgraded:` の欄）。本番では、**何が更新されるかを `Upgrading:` の欄で確かめてから `y` を押す**のが基本です。OS の部品の更新は、事前の検証や変更の申請が必要になることがあります。
-- 日本語のパッケージ（`glibc-langpack-ja`）を入れると、**OS の基本の部品（glibc）も同じ版に更新されます**。この2つは版を揃える決まりがあるためです。本番のサーバーでは、OS の部品が更新されることを、作業の前に確認しておく必要があります。
+- **入るパッケージの数は 100 個台です。** 一覧に書いたのは 16 個ですが、マニュアルの必須の `java-1.8.0-openjdk` が、画面の表示に使う部品（`gtk3`・`libX11` など）を多く必要とします。Hinemos のマネージャーは画面の無いサーバーでも動きますが、マニュアルが `java-1.8.0-openjdk` を指定しているので、それに従います。画面まわりを省いた `java-1.8.0-openjdk-headless` もありますが、マニュアルの対象外なので使いません。
+- **弱い依存を入れないと、数はおよそ半分になります。** 付けずに入れると、Java が「あると便利」とする `flatpak`・`pipewire`（音声）・`tracker`（ファイル検索）なども入り、200 個を超えます。どれも Hinemos には関係なく、入れておくと更新の手間と、攻撃される入口が増えます。
 - `snmpd` は、マネージャー自身の状態を確かめる「セルフチェック」のために、インストーラーが設定して起動します。
 
 #### Hinemos の通信の全体像（マニュアル 2.2.9）
