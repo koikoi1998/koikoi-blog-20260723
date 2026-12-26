@@ -33,16 +33,18 @@ rm /var/lib/vz/template/iso/noble-server-cloudimg-amd64.img
 
 ---
 
-# Proxmox 共通：Rocky Linux 9 cloud-init テンプレート（VMID 9010）
+# Proxmox 共通：Oracle Linux 9 cloud-init テンプレート（VMID 9010）
 
 RHEL 系の OS が必要なハンズオン（Hinemos シリーズなど）の元になるテンプレート。9000 と同じく、各ハンズオンの撤去では削除しない。
 
+Oracle Linux を使うのは、Hinemos などの製品の対応 OS の表に「RHEL / Oracle Linux」と載っていて、無償で使えるため（Rocky Linux や AlmaLinux は RHEL 互換だが、対応表には載っていない）。イメージは Oracle が公開している KVM 用のもの（cloud-init 入り、SELinux は Enforcing、swap 4GB あり）。
+
 ```bash
 mkdir -p /root/labs/proxmox-template && cd /root/labs/proxmox-template
-curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template-rocky9.sh
+curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template-ol9.sh
 # 先頭の変数を確認する（既定のブリッジは vmbr1。先に envs/proxmox-nat で作っておく）
-nano create-template-rocky9.sh
-bash create-template-rocky9.sh
+nano create-template-ol9.sh
+bash create-template-ol9.sh
 ```
 
 | 変数 | 既定値 | 意味 |
@@ -50,13 +52,13 @@ bash create-template-rocky9.sh
 | `TEMPLATE_ID` | 9010 | テンプレートの VMID |
 | `STORAGE` | local-lvm | VM ディスクを置くストレージ |
 | `BRIDGE` | vmbr1 | 既定でつなぐブリッジ |
-| `DISK_SIZE` | 20G | ディスクサイズ |
+| `IMAGE_URL` / `IMAGE_SHA256` | OL 9.8 の KVM イメージ | 新しい版が出たら、[Oracle Linux のイメージの一覧](https://yum.oracle.com/oracle-linux-templates.html)の URL と SHA256 に差し替える |
 
-ダウンロードしたイメージは、公開されている SHA256 と照合してから取り込む。
+ダウンロードしたイメージは、一覧に載っている SHA256 と照合してから取り込む。ディスクはイメージのまま（37GB。シンプロビジョニングなので実際の使用量は数GB）。
 
 作り直す・消すとき：
 
 ```bash
 qm destroy 9010
-rm /var/lib/vz/template/iso/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2
+rm /var/lib/vz/template/iso/OL9U8_x86_64-kvm-b293.qcow2
 ```

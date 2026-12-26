@@ -26,7 +26,7 @@ Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの�
 | 項目 | 目安 |
 |---|---|
 | 所要時間 | 約90分（初回だけ、環境の準備に20分ほど） |
-| 費用 | 0円（Hinemos はオープンソース。Rocky Linux も無償） |
+| 費用 | 0円（Hinemos はオープンソース。Oracle Linux も無償） |
 
 ## 前提知識
 
@@ -37,17 +37,17 @@ Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの�
 
 このシリーズでは、**各 Step の前に公式マニュアルの該当の章を読み、それから手を動かします**。記事の手順はマニュアルを短くまとめたものなので、要件や注意事項はマニュアルの方が詳しく、版が上がったときもマニュアルが正です。
 
-使うのは「Hinemos ver.7.2 基本機能マニュアル（Linux版マネージャ）」です。[GitHub の 7.2.0 のリリース](https://github.com/hinemos/hinemos/releases/tag/v7.2.0)の Assets にある `ja_Base_Linux_7.2_rev1.pdf`（約1,400ページ）を、作業PC に保存しておきます。全部を読む必要はなく、下の表の章だけで十分です。
+使うのは「Hinemos ver.7.2 基本機能マニュアル（Linux版マネージャ）」です。[GitHub の v7.2.0_2 のリリース](https://github.com/hinemos/hinemos/releases/tag/v7.2.0_2)の Assets にある `ja_Base_Linux_7.2_rev7.pdf`（最新の版）を、作業PC に保存しておきます。全部を読む必要はなく、下の表の章だけで十分です。章の番号は rev7 のものです（版によって番号がずれることがあります）。
 
 | Step | 先に読む章 | 読むときに見るところ |
 |---|---|---|
 | 準備・Step 1 | 2.2.1 Hinemosマネージャの要件、2.2.2 Hinemos Webクライアントの要件 | 必須のパッケージ、SELinux、メモリ、ウイルス対策ソフトの注意 |
-| Step 2 | 2.3.1 Hinemosマネージャのインストール、2.3.5 Hinemos Webクライアントのインストール、2.4.1・2.4.2 サービスの起動・停止 | インストーラーが何をするか（ユーザーの作成、snmpd の設定、DB の初期化） |
-| Step 2（ポート） | 2.2.8 ネットワークの要件 | どこからどこへ、どのポートでつながるか |
+| Step 2 | 2.3.1 Hinemosマネージャのインストール、2.3.5 Hinemos Webクライアントのインストール、2.4.1・2.4.2 サービスの起動・停止 | インストーラーが何をするか（SELinux の確認、ユーザーの作成、snmpd の設定、DB の初期化）。2.3.3・2.3.7 の「同居環境」は、**古い版の Hinemos が入っているサーバーに 7.2 を追加で入れる**ときの手順で、今回は使わない |
+| Step 2（ポート） | 2.2.9 ネットワークの要件 | どこからどこへ、どのポートでつながるか |
 | Step 3 | 3.1.1 Hinemosクライアントを利用するには、3.1.4 パースペクティブの表示方法、4.3.5.4 ユーザのパスワードを変更する | 接続先URL の意味、初期のユーザーとパスワード |
 | Step 4 | 4.1.5.1 ノード情報を作成する、4.4.4.1 全通知種別共通の設定、4.4.4.3・4.4.4.4 イベント通知・メール通知の設定、5.1.4.11 PING監視(数値)の設定 | 通知の抑制（初回通知のカウント、二回目以降の通知）、PING 監視の判定の初期値 |
 | Step 4（メール） | 4.4.8.3.2 メール通知の送信先サーバを設定する | `mail.smtp.host` などの Hinemos プロパティ |
-| Step 5 | 4.1.5.13 スコープを作成する、4.1.5.15 スコープへノードを割当てる | スコープの階層 |
+| Step 5 | 4.1.5.15 スコープを作成する、4.1.5.17 スコープへノードを割当てる | スコープの階層 |
 
 読みながら、**マニュアルと記事で違うところ**（版による違い、ラボ用に省いたところ）をメモに残しておくと、あとで自分の手順書を作るときにそのまま使えます。
 
@@ -83,7 +83,7 @@ flowchart LR
 | lab-srv1 | 監視される側のサーバー | 出られない |
 | lab-dl | パッケージをそろえるダウンロード用の VM | 出られる |
 
-3台とも Rocky Linux 9 です。Hinemos のマネージャーは **Red Hat Enterprise Linux（RHEL）系の Linux にしか入りません**。Rocky Linux は RHEL と互換の無償の OS なので、手順は RHEL でもそのまま使えます（Hinemos の公式の対応 OS は RHEL と Oracle Linux です）。
+3台とも Oracle Linux 9 です。Hinemos のマネージャーの対応 OS は、**RHEL（Red Hat Enterprise Linux）・Oracle Linux・Amazon Linux 2023** です（マニュアル 2.2.1.2）。このうち Oracle Linux は無償で使え、RHEL と互換なので、手順は RHEL 9 でもそのまま使えます。
 
 ## 環境の準備
 
@@ -117,27 +117,27 @@ net.ipv4.ip_forward = 1
 
 ホストのネットワーク設定（`/etc/network/interfaces`）を変更します。元に戻すときは `bash remove-nat-bridge.sh` を実行します（[envs/proxmox-nat](https://github.com/koikoi1998/koikoi-blog-20260723/tree/main/envs/proxmox-nat)）。
 
-### 準備2：Rocky Linux 9 のテンプレートを作る（初回のみ）
+### 準備2：Oracle Linux 9 のテンプレートを作る（初回のみ）
 
 **Proxmox の Shell**
 
 ```bash
 # テンプレート用のフォルダに移動する
 mkdir -p /root/labs/proxmox-template && cd /root/labs/proxmox-template
-# Rocky Linux 9 のテンプレートを作るスクリプトを取ってくる
-curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template-rocky9.sh
+# Oracle Linux 9 のテンプレートを作るスクリプトを取ってくる
+curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template-ol9.sh
 # 実行する（イメージの取得に数分かかる）
-bash create-template-rocky9.sh
+bash create-template-ol9.sh
 ```
 
 ```
 ...
-/var/lib/vz/template/iso/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2: OK
+/var/lib/vz/template/iso/OL9U8_x86_64-kvm-b293.qcow2: OK
 ==> VM を作成してイメージを取り込む
 ==> テンプレート化
-完了: VMID 9010 (rocky9-cloudinit)
+完了: VMID 9010 (ol9-cloudinit)
       VMID NAME                 STATUS     MEM(MB)    BOOTDISK(GB) PID
-      9010 rocky9-cloudinit     stopped    1024              20.00 0
+      9010 ol9-cloudinit        stopped    1024              37.00 0
 ```
 
 `: OK` は、ダウンロードしたイメージが公開されているハッシュ値と一致した（途中で壊れていない）という意味です。VMID 9000（Ubuntu）と同じく、このテンプレートも撤去の対象外です。
@@ -189,7 +189,7 @@ VM 939: 起動
 
 2. 「設定の保存」で `TERATERM_lab.ini` に上書き保存する
 3. **Tera Term 1**：＜ProxmoxのIP＞ に、ユーザー `root`・Proxmox の root のパスワードで SSH 接続する（これが踏み台。開いたままにする）
-4. **Tera Term 2〜4**：新しい Tera Term で `127.0.0.1` の `31022`（hinemos-mgr）・`32022`（lab-srv1）・`39022`（lab-dl）に接続する。ユーザー名は `rocky`、鍵は `lab_ed25519`
+4. **Tera Term 2〜4**：新しい Tera Term で `127.0.0.1` の `31022`（hinemos-mgr）・`32022`（lab-srv1）・`39022`（lab-dl）に接続する。ユーザー名は `labadmin`、鍵は `lab_ed25519`
 
 > 以降、**Proxmox の Shell** と書いた手順は、Web 画面の「Shell」でも Tera Term 1 でも構いません。
 
@@ -210,12 +210,12 @@ curl -sI https://github.com | head -1
 dnf -y install dnf-plugins-core createrepo_c
 # 集める場所を作って移動する
 mkdir -p /root/hinemos-offline && cd /root/hinemos-offline
-# Hinemos のマネージャーを取ってくる
-curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0/hinemos-7.2-manager-7.2.0-1.el9.x86_64.rpm
-# Hinemos の Web クライアントを取ってくる
+# Hinemos のマネージャーを取ってくる（リリース番号2の最新版）
+curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0_2/hinemos-7.2-manager-7.2.0-2.el9.x86_64.rpm
+# Hinemos の Web クライアントを取ってくる（リリース番号2では更新されていないので、最初の 7.2.0 のもの）
 curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0/hinemos-7.2-web-7.2.0-1.el9.x86_64.rpm
 # Hinemos が必要とするパッケージを、依存するものまで「すべて」集める
-dnf download --resolve --alldeps --destdir . java-1.8.0-openjdk vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
+dnf download --resolve --alldeps --destdir . java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
 # 集めた rpm から、リポジトリの目次（repodata）を作る
 createrepo_c .
 # 持ち込んだ先で照合するため、全ファイルのハッシュ値を記録する
@@ -230,11 +230,11 @@ ls *.rpm | wc -l; du -sh .
 
 ```bash
 # ① lab-dl から、フォルダを1つのファイル（tar）にして持ち出す
-ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new rocky@172.30.0.99 'sudo tar -C /root -cf - hinemos-offline' > /root/hinemos-offline.tar
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.99 'sudo tar -C /root -cf - hinemos-offline' > /root/hinemos-offline.tar
 # ② 大きさを確かめる
 ls -lh /root/hinemos-offline.tar
 # ③ hinemos-mgr の /root に展開する
-ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new rocky@172.30.0.10 'sudo tar -C /root -xf -' < /root/hinemos-offline.tar
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.10 'sudo tar -C /root -xf -' < /root/hinemos-offline.tar
 ```
 
 ### 期待される結果
@@ -242,8 +242,8 @@ ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new rocky@172.30.0
 ```
 HTTP/2 200
 ...
-440
-628M	.
+445
+665M	.
 ```
 
 rpm の数と大きさは、その時点のパッケージの版によって少し変わります。ホストに `hinemos-offline.tar`（約630MB）ができ、マネージャーに展開されれば完了です。
@@ -253,7 +253,7 @@ rpm の数と大きさは、その時点のパッケージの版によって少�
 - **集めたフォルダは「持ち運べるリポジトリ」です。** `createrepo_c` で目次（`repodata`）を作っておくと、持ち込んだ先で `dnf` が普段のリポジトリと同じように扱い、**必要なものだけを選んで入れて**くれます。rpm を1つずつ `rpm -ivh` する必要はありません。
 - **`--alldeps` が大事です。** これが無いと、`dnf download --resolve` は「**この VM にすでに入っている**部品」を集めません。ダウンロード用の VM とインストール先で入っているものが少しでも違うと、インストール先で「〇〇が見つからない」と止まります（このハンズオンを作るときに、実際にこれで止まりました）。`--alldeps` で全部集め、目次から必要なものを選ばせるのが安全です。
 - 現場では、この tar ファイルを USB メモリや、ファイルの受け渡し用のサーバーで運びます。**運ぶ前と後でハッシュ値を照合**するのは、途中で壊れていないことと、すり替わっていないことを確かめるためです。
-- ダウンロード用の VM は、**インストール先と同じ OS・同じ版（今回は RHEL 9 系）**にします。版が違うと、集めたパッケージが入らないことがあります。
+- ダウンロード用の VM は、**インストール先と同じ OS・同じメジャーバージョン（今回は Oracle Linux 9）**にします。版が違うと、集めたパッケージが入らないことがあります。
 
 ## Step 2：マネージャーをオフラインで入れる
 
@@ -275,13 +275,15 @@ cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
 # 以降の dnf を、持ち込んだリポジトリだけに向ける（長いので変数にする）
 DNF="dnf -y --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0"
 # Hinemos が必要とするパッケージを入れる
-$DNF install java-1.8.0-openjdk vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
+$DNF install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
 # OS の言語を日本語にする（Hinemos はインストール時の言語の設定を引き継ぐ）
 localectl set-locale LANG=ja_JP.UTF-8
 # 今のシェルにも反映する
 export LANG=ja_JP.UTF-8
 # Hinemos のマネージャーと Web クライアントを入れる
 $DNF install hinemos-7.2-manager hinemos-7.2-web
+# マネージャーの言語が日本語になったか（マニュアル 2.3.1 の手順4）
+grep "export LANG" /opt/hinemos/etc/hinemos.cfg
 # マネージャーと Web クライアントを起動する（マネージャーは起動に1〜2分かかる）
 systemctl start hinemos_manager hinemos_web
 # メールの配送（postfix）とファイアウォール（firewalld）を起動し、自動起動にする
@@ -355,6 +357,8 @@ Disabled
 OK
 ```
 
+（インターフェースの名前は、`eth0` ではなく `ens18` などになることもあります）
+
 Hinemos のインストールの最後に、次のように表示されます。
 
 ```
@@ -363,6 +367,10 @@ Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_manager.serv
 Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_pg.service → /usr/lib/systemd/system/hinemos_pg.service.
 ...
 完了しました!
+```
+
+```
+export LANG=ja_JP.UTF-8
 ```
 
 ```
@@ -395,6 +403,8 @@ Hinemos は、3つのサービスでできています。
 | `hinemos_manager` | マネージャー本体（Java）。監視の実行・通知・ジョブの実行など、仕事は全部ここ | 8080/tcp（画面とつなぐ口）、8083/tcp（エージェント）、514（Syslog）、162/udp（SNMP トラップ） |
 | `hinemos_web` | Web クライアント（Java）。ブラウザに画面を出し、裏でマネージャーの 8080 に話しかける | 80/tcp |
 
+- **マニュアルは `rpm -ivh` で入れていますが、ここでは `dnf install` を使っています。** どちらも同じ rpm を入れます。`rpm` は足りない部品があると止まるだけですが、`dnf` は持ち込んだリポジトリから足りない部品を探して一緒に入れてくれます。インストーラー（rpm の中のスクリプト）は最初に SELinux を確かめ、無効でなければ「Please disable SELinux.」と表示して止まります。
+- **Hinemos の言語は、インストールしたときのシェルの `LANG` で決まります。** `localectl` だけでは今のシェルに反映されないので、`export LANG=ja_JP.UTF-8` も実行しています。英語で入ってしまったときは、マニュアルの「Hinemosマネージャのロケールと文字コードを変更する」で直します。
 - **Web クライアントは「画面の係」で、監視そのものはしていません。** Web クライアントを止めても、マネージャーは監視とメールを続けます（Step 6 で体験します）。
 - **ファイアウォールは、外から受ける必要がある口だけを開けます。** 24001（DB）は全部の待ち受け（`0.0.0.0`）になっていますが、外から触らせる理由はありません。開けたままにすると、DB に直接つながれる危険があります。
 - 日本語のパッケージ（`glibc-langpack-ja`）を入れると、**OS の基本の部品（glibc）も同じ版に更新されます**。この2つは版を揃える決まりがあるためです。本番のサーバーでは、OS の部品が更新されることを、作業の前に確認しておく必要があります。
@@ -445,13 +455,13 @@ Hinemos の基本の流れは、**ノードを登録する → 通知を作る �
 
 **① メールが届く準備（hinemos-mgr）**
 
-Hinemos は、初期設定ではマネージャー自身（`127.0.0.1` の 25 番）にメールを渡します。Step 2 で postfix を起動したので、同じサーバーの `rocky` ユーザーに届くか試します。
+Hinemos は、初期設定ではマネージャー自身（`127.0.0.1` の 25 番）にメールを渡します。Step 2 で postfix を起動したので、同じサーバーの `labadmin` ユーザーに届くか試します。
 
 ```bash
-# rocky あてに試しのメールを送る
-echo "test from hinemos-mgr" | mail -s "mail test" rocky@localhost
-# rocky のメールボックスの、件名の一覧を表示する
-mail -H -u rocky
+# labadmin あてに試しのメールを送る
+echo "test from hinemos-mgr" | mail -s "mail test" labadmin@localhost
+# labadmin のメールボックスの、件名の一覧を表示する
+mail -H -u labadmin
 ```
 
 **② ノードを登録する（Web 画面）**
@@ -475,7 +485,7 @@ mail -H -u rocky
 | 通知種別 | 通知ID | 設定 |
 |---|---|---|
 | イベント | `EVENT-ALL` | 重要度（情報・警告・危険・不明）をすべてチェック |
-| メール | `MAIL-ADMIN` | 重要度（情報・警告・危険・不明）をすべてチェックし、それぞれのメールアドレスに `rocky@localhost`。「重要度変化後の二回目以降の通知」は「**通知しない**」 |
+| メール | `MAIL-ADMIN` | 重要度（情報・警告・危険・不明）をすべてチェックし、それぞれのメールアドレスに `labadmin@localhost`。「重要度変化後の二回目以降の通知」は「**通知しない**」 |
 
 **④ Ping 監視を作る（Web 画面）**
 
@@ -506,8 +516,8 @@ qm shutdown 932
 **hinemos-mgr**
 
 ```bash
-# rocky のメールボックスの、件名の一覧を表示する
-mail -H -u rocky
+# labadmin のメールボックスの、件名の一覧を表示する
+mail -H -u labadmin
 ```
 
 4. lab-srv1 を起動し、2分ほど待って、もう一度イベントとメールを確かめる
@@ -614,7 +624,7 @@ bash break.sh
 | ブラウザで Hinemos の Web 画面にログインできる | | |
 | lab-srv1 の `PING-LAB` が「情報」になる | | |
 | 作業PC から lab-srv1 に SSH できる | | |
-| lab-srv1 を止めると、`rocky` にメールが届く | | |
+| lab-srv1 を止めると、`labadmin` にメールが届く | | |
 
 <details>
 <summary>ヒント：考え方</summary>
@@ -736,7 +746,7 @@ qm list
 
 | 残すもの | 理由 |
 |---|---|
-| テンプレート 9010（Rocky Linux 9） | シリーズの次の回で使う |
+| テンプレート 9010（Oracle Linux 9） | シリーズの次の回で使う |
 | 内部ブリッジ `vmbr1` | シリーズの次の回で使う。不要になったら `envs/proxmox-nat/remove-nat-bridge.sh` で元に戻す |
 | ホスト用の鍵 `/root/.ssh/lab_hinemos` | シリーズの次の回で使う |
 

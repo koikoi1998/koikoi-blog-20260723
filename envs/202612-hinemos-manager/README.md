@@ -14,7 +14,7 @@
 ## 前提
 
 - NAT 用ブリッジ `vmbr1`（172.30.0.0/24）：`envs/proxmox-nat/setup-nat-bridge.sh`
-- Rocky Linux 9 テンプレート（VMID 9010）：`envs/proxmox-template/create-template-rocky9.sh`
+- Oracle Linux 9 テンプレート（VMID 9010）：`envs/proxmox-template/create-template-ol9.sh`
 - 作業PC の鍵の公開鍵：`/root/lab_ed25519.pub`（[VM の作成をスクリプトにする](https://koikoi-blog-20260723.vercel.app/handson/202612-vm-build-script) で作ったもの）
 - ストレージ `local` で snippets が有効
 
@@ -26,7 +26,7 @@
 
 ## 別の環境（ESXi など）で作り直すとき
 
-`collect-packages.sh` と `install-manager.sh` は Proxmox に依存しない。RHEL 9 系の VM を2台（インターネットに出られるもの・出られないもの）用意し、次の順に実行すれば、ハンズオンの Step 2 の終わりと同じ状態になる。
+`collect-packages.sh` と `install-manager.sh` は Proxmox に依存しない。Oracle Linux 9 か RHEL 9 の VM を2台（インターネットに出られるもの・出られないもの）用意し、次の順に実行すれば、ハンズオンの Step 2 の終わりと同じ状態になる。
 
 1. インストール先と同じ OS・同じ版の VM で `collect-packages.sh` を実行する
 2. できたフォルダ（`/root/hinemos-offline`）を、マネージャーにする VM の同じ場所へ運ぶ

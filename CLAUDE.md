@@ -37,7 +37,7 @@
 - Proxmox を使う場合
   - 自宅環境の実際の値（ノード名・ストレージ・ブリッジ・IP など）は `envs/proxmox.local.md` を見る。このファイルは公開しない（.gitignore 済み）。リポジトリは公開なので、記事やコミットするコードに実際の値は書かず、変数にする。
   - Codespaces から自宅の Proxmox には届かない。VM の作成・削除は、Proxmox の Web 画面の「Shell」（ノードの root シェル）で実行する `qm` のシェルスクリプトにし、撤去は `qm destroy` で終わるようにする。Terraform は使わない（実行場所が作業PCになり、準備が増えるため）。
-  - VM は cloud-init テンプレートから作る。テンプレートは VMID 9000（Ubuntu 24.04）と 9010（Rocky Linux 9。RHEL 系が要るとき）で、どちらも撤去の対象外（`envs/proxmox-template/`）。
+  - VM は cloud-init テンプレートから作る。テンプレートは VMID 9000（Ubuntu 24.04）と 9010（Oracle Linux 9。RHEL 系が要るとき。製品の対応 OS の表に載っている OS を使うため）で、どちらも撤去の対象外（`envs/proxmox-template/`）。
   - Cisco の機器は CML-Free（VMID 9100、`envs/cml/`）で動かす。CML の VM も撤去の対象外で、撤去では CML の中のラボを Stop → Wipe → Delete し、VM を停止する。ラボは `envs/<lab-id>/*.yaml` に置き、機器5台・補助5台までにする。
   - IP の割り当て：VM が少なく固定IPが要らないときは vmbr0 の DHCP（ホームルーター）を使う。固定IPが要る・台数が多いときは、Proxmox ホストに NAT 用の内部ブリッジ（vmbr1 など）を作り、その中で固定IPを振る。vmbr0 で固定IPを使うとホームルーターの DHCP と衝突しうるので避ける。NAT 用ブリッジは一度作ったら残してよいが、作るときは元に戻す手順も書く（ホストのネットワーク設定を変更するため）。作成済みのものは `vmbr1`（172.30.0.0/24、`envs/proxmox-nat/`）。
   - 値は各スクリプトの先頭の変数にまとめ、`envs/<lab-id>/README.md` に何を設定すればよいかを書く。

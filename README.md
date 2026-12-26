@@ -83,7 +83,7 @@ src/content/handson/<lab-id>/   1ハンズオン = 1フォルダ（lab-id は YY
   notes/01-xxx.md               補足解説（必要な数だけ）
   summary.md                    まとめ
 envs/<lab-id>/                  ハンズオン環境のコード（docker-compose / Terraform / Proxmox 用スクリプトなど）
-envs/proxmox-template/          Proxmox 共通の cloud-init テンプレート（9000 Ubuntu・9010 Rocky Linux 9）
+envs/proxmox-template/          Proxmox 共通の cloud-init テンプレート（9000 Ubuntu・9010 Oracle Linux 9）
 envs/proxmox-nat/               Proxmox 共通の NAT 用内部ブリッジ（vmbr1）
 templates/                      記事・メモ・環境READMEのひな形
 scripts/new-lab.mjs             新しいハンズオンの枠を作るスクリプト

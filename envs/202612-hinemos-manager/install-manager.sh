@@ -6,8 +6,8 @@ set -euo pipefail
 
 # ===== 環境に合わせて変更する値 =====
 REPO_DIR=/root/hinemos-offline
-PACKAGES="java-1.8.0-openjdk vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump
-google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld"
+PACKAGES="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat
+lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld"
 # 外から受ける通信（Web 画面・Syslog・SNMP トラップ）。エージェントを使う回で 8083/tcp を足す
 OPEN_PORTS="80/tcp 514/tcp 514/udp 162/udp"
 # ====================================
