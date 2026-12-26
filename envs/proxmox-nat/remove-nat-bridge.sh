@@ -4,7 +4,7 @@
 # 実行場所: Proxmox の Web 画面 → ノード → 「Shell」（root）
 set -euo pipefail
 
-NAT_BRIDGE=vmbr1               # setup-nat-bridge.sh と同じ値にする
+NAT_BRIDGE=vmbr30               # setup-nat-bridge.sh と同じ値にする
 
 CONF=/etc/network/interfaces
 BEGIN="# >>> lab NAT bridge $NAT_BRIDGE (envs/proxmox-nat)"
@@ -23,8 +23,12 @@ ifdown "$NAT_BRIDGE"
 sed -i "/^$(printf '%s' "$BEGIN" | sed 's/[][\/.^$*]/\\&/g')\$/,/^$(printf '%s' "$END" | sed 's/[][\/.^$*]/\\&/g')\$/d" "$CONF"
 sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' "$CONF"
 ifreload -a
-# 転送を元に戻す（Proxmox の初期値は 0）
-sysctl -w net.ipv4.ip_forward=0
+# 転送（ip_forward）は、ほかの NAT（別に作ったブリッジなど）が使っているかもしれないので、残っている NAT のルールが無いときだけ 0 に戻す
+if iptables -t nat -S POSTROUTING | grep -q MASQUERADE; then
+  echo "ほかの NAT のルールが残っているので、ip_forward はそのままにします"
+else
+  sysctl -w net.ipv4.ip_forward=0
+fi
 
 echo "==> 確認（何も表示されなければ完了）"
 ip -br link show "$NAT_BRIDGE" 2>/dev/null || true

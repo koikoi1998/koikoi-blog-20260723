@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ハンズオン 202612-hinemos-manager の環境を撤去する（テンプレート 9010・vmbr1・ホスト用の鍵は残す）。
+# ハンズオン 202612-hinemos-manager の環境を撤去する（テンプレート 9010・vmbr30・ホスト用の鍵は残す）。
 # 実行場所: Proxmox の Web 画面 → ノード → 「Shell」（root）
 set -euo pipefail
 cd "$(dirname "$0")"

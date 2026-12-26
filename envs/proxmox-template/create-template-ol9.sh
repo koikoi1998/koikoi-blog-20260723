@@ -7,7 +7,7 @@ set -euo pipefail
 # ===== 自宅環境に合わせて変更する値 =====
 TEMPLATE_ID=9010                 # テンプレートの VMID
 STORAGE=local-lvm                # VM ディスクを置くストレージ
-BRIDGE=vmbr1                     # 既定でつなぐブリッジ（クローン時に変更できる）
+BRIDGE=vmbr30                     # 既定でつなぐブリッジ（クローン時に変更できる）
 # Oracle が公開している KVM 用のイメージと、その SHA256（https://yum.oracle.com/oracle-linux-templates.html に載っている値）
 IMAGE_URL=https://yum.oracle.com/templates/OracleLinux/OL9/u8/x86_64/OL9U8_x86_64-kvm-b293.qcow2
 IMAGE_SHA256=b12103391327abee8090686759c0d62dac9a7af2bf0f45fdf6b0d085a0fbb52b

@@ -69,7 +69,7 @@ Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの�
 flowchart LR
   PC[作業PC<br>Tera Term・ブラウザ] -- SSH（転送を含む） --> H
   subgraph PVE[Proxmox ホスト]
-    H["vmbr1 172.30.0.1<br>（NAT の出口）"]
+    H["vmbr30 172.30.0.1<br>（NAT の出口）"]
     H --- M["VM 931 hinemos-mgr<br>172.30.0.10<br>ゲートウェイ無し"]
     H --- S["VM 932 lab-srv1<br>172.30.0.21<br>ゲートウェイ無し"]
     H --- D["VM 939 lab-dl<br>172.30.0.99<br>ゲートウェイあり"]
@@ -89,7 +89,7 @@ flowchart LR
 
 ### 準備1：NAT 用の内部ブリッジを作る（初回のみ）
 
-固定IPの VM をつなぐ内部のネットワーク（`vmbr1`、172.30.0.0/24）を Proxmox ホストに作ります。シリーズのあいだ使い続けるので、各回の撤去では消しません。
+固定IPの VM をつなぐ内部のネットワーク（`vmbr30`、172.30.0.0/24）を Proxmox ホストに作ります。シリーズのあいだ使い続けるので、各回の撤去では消しません。
 
 **Proxmox の Shell**
 
@@ -100,7 +100,9 @@ mkdir -p /root/labs/proxmox-nat && cd /root/labs/proxmox-nat
 curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-nat/setup-nat-bridge.sh
 # 元に戻すスクリプトを取ってくる
 curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-nat/remove-nat-bridge.sh
-# 先頭の変数を確認する（172.30.0.0/24 が自宅の LAN と重ならなければ、そのままでよい）
+# 今あるブリッジとアドレスを表示する（vmbr30 という名前と 172.30.0.0/24 が使われていないか）
+ip -br addr show
+# 先頭の変数を確認する（上で重なっていなければ、そのままでよい）
 nano setup-nat-bridge.sh
 # 実行する
 bash setup-nat-bridge.sh
@@ -110,10 +112,12 @@ bash setup-nat-bridge.sh
 ==> バックアップ: /etc/network/interfaces.bak-20261225-210000
 ==> 設定を反映
 ==> 確認
-vmbr1            UP             172.30.0.1/24 fe80::xxxx:xxxx:xxxx:xxxx/64
+vmbr30           UP             172.30.0.1/24 fe80::xxxx:xxxx:xxxx:xxxx/64
 -A POSTROUTING -s 172.30.0.0/24 -o vmbr0 -j MASQUERADE
 net.ipv4.ip_forward = 1
 ```
+
+同じ名前のブリッジや、重なるネットワークがすでにある場合、スクリプトは何も変更せずに「エラー」と表示して止まります。そのときは、先頭の変数を使われていない名前・ネットワークに変え、このハンズオンの `vars.sh` の `NAT_BRIDGE`・`NAT_GW` と各 VM の IP もそろえてください。
 
 ホストのネットワーク設定（`/etc/network/interfaces`）を変更します。元に戻すときは `bash remove-nat-bridge.sh` を実行します（[envs/proxmox-nat](https://github.com/koikoi1998/koikoi-blog-20260723/tree/main/envs/proxmox-nat)）。
 
@@ -176,7 +180,7 @@ VM 939: 起動
 
 ### 準備4：Tera Term で接続する
 
-今回は、**Proxmox ホストを踏み台**にします。ホストは vmbr1 に足を持っているので、ホストへの SSH の中にトンネルを通せば、作業PC から 172.30.0.x の VM に届きます。
+今回は、**Proxmox ホストを踏み台**にします。ホストは vmbr30 に足を持っているので、ホストへの SSH の中にトンネルを通せば、作業PC から 172.30.0.x の VM に届きます。
 
 1. Tera Term で「設定の読み込み」から `TERATERM_lab.ini` を読み込み、「設定」→「SSH転送」で次の4つを**追加**する（前回までの転送は残しておいてよい）
 
@@ -747,7 +751,7 @@ qm list
 | 残すもの | 理由 |
 |---|---|
 | テンプレート 9010（Oracle Linux 9） | シリーズの次の回で使う |
-| 内部ブリッジ `vmbr1` | シリーズの次の回で使う。不要になったら `envs/proxmox-nat/remove-nat-bridge.sh` で元に戻す |
+| 内部ブリッジ `vmbr30` | シリーズの次の回で使う。不要になったら `envs/proxmox-nat/remove-nat-bridge.sh` で元に戻す |
 | ホスト用の鍵 `/root/.ssh/lab_hinemos` | シリーズの次の回で使う |
 
 次の回では、`collect-packages.sh` と `install-manager.sh`（[envs/202612-hinemos-manager](https://github.com/koikoi1998/koikoi-blog-20260723/tree/main/envs/202612-hinemos-manager)）で、Step 2 の終わりの状態までまとめて作り直します。

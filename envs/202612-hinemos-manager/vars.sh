@@ -1,7 +1,7 @@
 # ハンズオン 202612-hinemos-manager の設定値（create.sh / destroy.sh / break.sh が読み込む）
 # ===== 環境に合わせて変更する値 =====
 TEMPLATE_ID=9010                       # Oracle Linux 9 の cloud-init テンプレート
-NAT_BRIDGE=vmbr1                       # NAT 用の内部ブリッジ（envs/proxmox-nat）
+NAT_BRIDGE=vmbr30                       # NAT 用の内部ブリッジ（envs/proxmox-nat）
 NAT_GW=172.30.0.1                      # 内部ブリッジのホスト側アドレス
 PREFIX=24
 NAMESERVER=1.1.1.1                     # ダウンロード用 VM が使う DNS

@@ -13,7 +13,7 @@
 
 ## 前提
 
-- NAT 用ブリッジ `vmbr1`（172.30.0.0/24）：`envs/proxmox-nat/setup-nat-bridge.sh`
+- NAT 用ブリッジ `vmbr30`（172.30.0.0/24）：`envs/proxmox-nat/setup-nat-bridge.sh`
 - Oracle Linux 9 テンプレート（VMID 9010）：`envs/proxmox-template/create-template-ol9.sh`
 - 作業PC の鍵の公開鍵：`/root/lab_ed25519.pub`（[VM の作成をスクリプトにする](https://koikoi-blog-20260723.vercel.app/handson/202612-vm-build-script) で作ったもの）
 - ストレージ `local` で snippets が有効
@@ -38,4 +38,4 @@
 bash destroy.sh   # 最後の「確認」に何も表示されなければ完了
 ```
 
-テンプレート 9010・`vmbr1`・ホスト用の鍵（`/root/.ssh/lab_hinemos`）は、シリーズの次の回でも使うので残す。
+テンプレート 9010・`vmbr30`・ホスト用の鍵（`/root/.ssh/lab_hinemos`）は、シリーズの次の回でも使うので残す。

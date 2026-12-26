@@ -42,7 +42,7 @@ Oracle Linux を使うのは、Hinemos などの製品の対応 OS の表に「R
 ```bash
 mkdir -p /root/labs/proxmox-template && cd /root/labs/proxmox-template
 curl -fsSLO https://raw.githubusercontent.com/koikoi1998/koikoi-blog-20260723/main/envs/proxmox-template/create-template-ol9.sh
-# 先頭の変数を確認する（既定のブリッジは vmbr1。先に envs/proxmox-nat で作っておく）
+# 先頭の変数を確認する（既定のブリッジは vmbr30。先に envs/proxmox-nat で作っておく）
 nano create-template-ol9.sh
 bash create-template-ol9.sh
 ```
@@ -51,7 +51,7 @@ bash create-template-ol9.sh
 |---|---|---|
 | `TEMPLATE_ID` | 9010 | テンプレートの VMID |
 | `STORAGE` | local-lvm | VM ディスクを置くストレージ |
-| `BRIDGE` | vmbr1 | 既定でつなぐブリッジ |
+| `BRIDGE` | vmbr30 | 既定でつなぐブリッジ |
 | `IMAGE_URL` / `IMAGE_SHA256` | OL 9.8 の KVM イメージ | 新しい版が出たら、[Oracle Linux のイメージの一覧](https://yum.oracle.com/oracle-linux-templates.html)の URL と SHA256 に差し替える |
 
 ダウンロードしたイメージは、一覧に載っている SHA256 と照合してから取り込む。ディスクはイメージのまま（37GB。シンプロビジョニングなので実際の使用量は数GB）。

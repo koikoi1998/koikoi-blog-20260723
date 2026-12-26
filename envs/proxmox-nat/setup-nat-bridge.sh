@@ -5,7 +5,7 @@
 set -euo pipefail
 
 # ===== 環境に合わせて変更する値 =====
-NAT_BRIDGE=vmbr1               # 作るブリッジの名前（既存のものと重ならないこと）
+NAT_BRIDGE=vmbr30              # 作るブリッジの名前（既存のものと重ならないこと。ip -br link で確かめる）
 NAT_ADDR=172.30.0.1/24         # ホスト側のアドレス（VM のゲートウェイになる）
 NAT_NET=172.30.0.0/24          # 内部のネットワーク（自宅の LAN と重ならないこと）
 UPLINK=vmbr0                   # 外につながるブリッジ
@@ -15,9 +15,22 @@ CONF=/etc/network/interfaces
 BEGIN="# >>> lab NAT bridge $NAT_BRIDGE (envs/proxmox-nat)"
 END="# <<< lab NAT bridge $NAT_BRIDGE"
 
-if grep -q "^iface $NAT_BRIDGE " "$CONF"; then
-  echo "$NAT_BRIDGE はすでに $CONF にあります。何もしません。"
+# すでに作ってある（このスクリプトの印がある）なら、何もしない
+if grep -qF "$BEGIN" "$CONF"; then
+  echo "$NAT_BRIDGE はこのスクリプトで作成済みです。何もしません。"
   exit 0
+fi
+# 同じ名前のブリッジが別の用途ですでにある場合は、止める（既存の設定に混ざらないように）
+if grep -qE "^(auto|iface)[[:space:]]+$NAT_BRIDGE([[:space:]]|$)" "$CONF" || ip link show "$NAT_BRIDGE" &>/dev/null; then
+  echo "エラー: $NAT_BRIDGE はすでにあります（別の用途で作られたもの）。NAT_BRIDGE を、使われていない名前に変えてください。"
+  echo "今あるブリッジ:"; ip -br addr show type bridge
+  exit 1
+fi
+# 内部のネットワークが、ホストにすでにあるネットワークと重なる場合は、止める
+if ip -4 route show | awk '{print $1}' | grep -qx "$NAT_NET" || ip -4 -o addr show | grep -qF " ${NAT_ADDR%/*}/"; then
+  echo "エラー: $NAT_NET はホストですでに使われています。NAT_ADDR と NAT_NET を変えてください。"
+  ip -4 -br addr show
+  exit 1
 fi
 
 BACKUP="$CONF.bak-$(date +%Y%m%d-%H%M%S)"
