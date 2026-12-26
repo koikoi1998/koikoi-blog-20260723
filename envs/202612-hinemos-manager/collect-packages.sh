@@ -15,7 +15,6 @@ PACKAGES="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip n
 lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld"
 # ====================================
 
-dnf -y -q install dnf-plugins-core createrepo_c
 mkdir -p "$OUT"
 cd "$OUT"
 
@@ -23,9 +22,20 @@ echo "==> Hinemos のパッケージ"
 curl -fsSLO "$MANAGER_RPM_URL"
 curl -fsSLO "$WEB_RPM_URL"
 
-echo "==> 依存パッケージ（このVMに入っているものも含めて、すべて）"
-# --alldeps が無いと、このVMにすでに入っている部品は集められず、インストール先で足りなくなることがある
+echo "==> ① このVMに入れるとしたら必要になるもの（すでに入っている部品の更新も含む）"
+# インストール先と同じテンプレートから作った VM なら、インストール先で必要になるものと同じになる。
+# 例: glibc-langpack-ja を入れると glibc が新しくなり、すでに入っている glibc-langpack-en も一緒に更新が必要になる
+dnf -y -q install --downloadonly --downloaddir="$OUT" $PACKAGES
+
+echo "==> ② 依存するものを、このVMに入っているかどうかに関係なく、すべて"
+# ①だけだと、このVMとインストール先で入っているものが違うときに足りなくなる。両方集めておけば安全
+dnf -y -q install dnf-plugins-core createrepo_c
 dnf -q download --resolve --alldeps --destdir "$OUT" $PACKAGES
+
+echo "==> ③ glibc の仲間（言語パックなど）の最新版"
+# glibc と言語パック（glibc-langpack-*）は、必ず同じ版にそろえる決まりがある。
+# 日本語の言語パックで glibc が新しくなると、インストール先に入っている英語の言語パックなども一緒に新しくする必要がある
+dnf -q download --arch x86_64 --arch noarch --destdir "$OUT" $(rpm -qa --qf '%{NAME}\n' 'glibc*' | sort -u)
 
 echo "==> リポジトリの目次（repodata）と、持ち込み後に照合するためのハッシュ"
 createrepo_c -q "$OUT"

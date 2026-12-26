@@ -1,0 +1,61 @@
+実施時メモ
+
+
+■構成図
+vmbr30は構成図に記載がありますが、インターネットと接続するためのvmbr0は構成図に記載がなかったので、それも追加してほしいです。
+またProxmoxホスト経由でvmbr30に接続することも構成図に追加できればうれしいです。
+もし見やすさなどの観点から、現在の記載のままである方がよいなら、それでもかまわないです。
+
+
+■Step1
+必要なパッケージをダウンロードしていましたが、Step1を実施する前に読んだマニュアルに記載がないものもあわせてダウンロードしていたように見えました。本番作業時にはマニュアルを見ながら作業することになると思いますので、マニュアル外の作業を実施する場合は、なぜその作業を実施するのか、本番でも同じことをするのが推奨されるのか、それとも検証環境が理由でダウンロードしているのかなど、補足説明をしてほしいです。
+(これについては他のStepでも同じです）
+
+
+■Step2の前のマニュアル読み
+2.2.9のネットワーク要件はOS側のFWの穴あけ、ネットワーク機器の穴あけに重要だと思いましたので、ブログ記事内でもまとめたり、図や表でまとめてほしいと感じました。もしかしたら後続のハンズオンで実施するのかもしれないが、Hinemosで管理する周辺サーバなどと通信するときに必要なポート設定を実際にするハンズオンなどもあればよいと思いました。
+
+
+■Step2
+OSの言語を日本語にするときにエラーが発生したので、いったんここでハンズオンの作業を中断して、Claudeに返します。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@hinemos-mgr ~]# curl -sS -m 5 -I https://github.com
+curl: (6) Could not resolve host: github.com
+[root@hinemos-mgr ~]#
+[root@hinemos-mgr ~]#
+[root@hinemos-mgr ~]# ip route
+172.30.0.0/24 dev eth0 proto kernel scope link src 172.30.0.10 metric 100
+[root@hinemos-mgr ~]#
+[root@hinemos-mgr ~]#
+[root@hinemos-mgr ~]# getenforce
+Disabled
+[root@hinemos-mgr ~]# cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
+OK
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]# DNF="dnf -y --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0"
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]# $DNF install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja postfix s-nail firewalld
+Added offline repo from file:///root/hinemos-offline
+offline                                                            43 MB/s | 502 kB     00:00
+Package tar-2:1.34-11.el9.x86_64 is already installed.
+Package firewalld-1.3.4-18.0.1.el9_7.noarch is already installed.
+Error:
+ Problem: cannot install both glibc-2.34-290.0.1.el9_9.3.x86_64 from offline and glibc-2.34-272.0.1.el9_8.x86_64 from @System
+  - package glibc-langpack-ja-2.34-290.0.1.el9_9.3.x86_64 from offline requires glibc = 2.34-290.0.1.el9_9.3, but none of the providers can be installed
+  - package glibc-langpack-en-2.34-272.0.1.el9_8.x86_64 from @System requires glibc = 2.34-272.0.1.el9_8, but none of the providers can be installed
+  - conflicting requests
+  - problem with installed package glibc-langpack-en-2.34-272.0.1.el9_8.x86_64
+(try to add '--allowerasing' to command line to replace conflicting packages or '--skip-broken' to skip uninstallable packages or '--nobest' to use not only best candidate packages)
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]#
+[root@hinemos-mgr hinemos-offline]# localectl set-locale LANG=ja_JP.UTF-8
+Failed to issue method call: Locale ja_JP.UTF-8 not installed, refusing.
+[root@hinemos-mgr hinemos-offline]#
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
