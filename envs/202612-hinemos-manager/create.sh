@@ -2,6 +2,7 @@
 # ハンズオン 202612-hinemos-manager の VM を作る。何度実行してもよい（あるものはスキップする）。
 #   hinemos-mgr : Hinemos マネージャー。ゲートウェイ無し（インターネットに出られない）
 #   lab-srv1    : 監視される側のサーバー。ゲートウェイ無し
+#   lab-mail    : メールサーバー（本番の社内メールサーバーの代わり）。作るときに postfix を入れて設定する
 #   lab-dl      : パッケージをそろえるダウンロード用。ゲートウェイあり（ホストの NAT で外に出る）
 # 実行場所: Proxmox の Web 画面 → ノード → 「Shell」（root）
 set -euo pipefail
@@ -35,6 +36,20 @@ power_state:
   condition: true
 VENDOR
 
+# ---------- 3b. メールサーバー用の vendor-data（postfix を入れ、172.30.0.0/24 からのメールを受け取る） ----------
+# 本番ではメールサーバーは既にある前提なので、ハンズオンの手順には含めず、ここで自動で用意する
+cat > "$SNIPPET_DIR/$MAIL_SNIPPET" <<MAILCONF
+#cloud-config
+packages:
+  - postfix
+  - s-nail
+runcmd:
+  - postconf -e "inet_interfaces = all" "inet_protocols = ipv4" "mynetworks = 127.0.0.0/8, ${NAT_GW%.*}.0/$PREFIX" "mydestination = \\\$myhostname, localhost, $MAIL_DOMAIN"
+  - systemctl enable --now postfix
+  - firewall-cmd --permanent --add-service=smtp
+  - firewall-cmd --reload
+MAILCONF
+
 # ---------- 4. VM（既にあればスキップ） ----------
 # new_vm <VMID> <名前> <メモリ> <コア> <IP> <ゲートウェイ（空なら無し）>
 new_vm() {
@@ -55,6 +70,9 @@ if new_vm "$MGR_ID" "$MGR_NAME" "$MGR_MEM" "$MGR_CORES" "$MGR_IP" ""; then
   qm set "$MGR_ID" --cicustom "vendor=$SNIPPET_STORAGE:snippets/$VENDOR_SNIPPET" >/dev/null
 fi
 new_vm "$SRV_ID" "$SRV_NAME" "$SRV_MEM" "$SRV_CORES" "$SRV_IP" "" || true
+if new_vm "$MAIL_ID" "$MAIL_NAME" "$MAIL_MEM" "$MAIL_CORES" "$MAIL_IP" "$NAT_GW"; then
+  qm set "$MAIL_ID" --cicustom "vendor=$SNIPPET_STORAGE:snippets/$MAIL_SNIPPET" >/dev/null
+fi
 new_vm "$DL_ID"  "$DL_NAME"  "$DL_MEM"  "$DL_CORES"  "$DL_IP"  "$NAT_GW" || true
 
 # ---------- 5. 起動（止まっているものだけ） ----------
@@ -77,7 +95,7 @@ ready() {
     $SSH "$CI_USER@$1" 'test -f /var/lib/cloud/instance/boot-finished' 2>/dev/null
   fi
 }
-for ip in "$DL_IP" "$SRV_IP" "$MGR_IP"; do
+for ip in "$DL_IP" "$SRV_IP" "$MAIL_IP" "$MGR_IP"; do
   printf "%s に SSH できるのを待っています（最大5分）" "$ip"
   for _ in $(seq 60); do
     if ready "$ip"; then
@@ -88,4 +106,5 @@ for ip in "$DL_IP" "$SRV_IP" "$MGR_IP"; do
   echo; echo "5分待っても入れません。VM のコンソールで、sudo cloud-init status --long を確認してください。"; exit 1
 done
 echo "マネージャーの SELinux: $($SSH "$CI_USER@$MGR_IP" getenforce)"
+echo "メールサーバーの postfix: $($SSH "$CI_USER@$MAIL_IP" systemctl is-active postfix)"
 echo "完了"

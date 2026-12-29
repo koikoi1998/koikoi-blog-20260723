@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 source ./vars.sh
 SSH="ssh -i $HOST_KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 
-$SSH "$CI_USER@$MGR_IP" 'sudo systemctl stop postfix hinemos_web'
+$SSH "$CI_USER@$MGR_IP" 'sudo systemctl stop hinemos_web'
+$SSH "$CI_USER@$MAIL_IP" 'sudo systemctl stop postfix'
 $SSH "$CI_USER@$SRV_IP" 'sudo sysctl -q -w net.ipv4.icmp_echo_ignore_all=1'
 echo "障害を仕込みました。記事の Step 6 の表を埋めてください。"

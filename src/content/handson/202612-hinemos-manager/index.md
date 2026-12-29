@@ -7,7 +7,7 @@ status: todo
 env: [proxmox]
 tags: [hinemos, monitoring, linux, rhel, offline-install, troubleshooting]
 pubDate: 2026-12-25
-updatedDate: 2026-12-26
+updatedDate: 2026-12-29
 ---
 
 Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの画面でまとめて扱える運用管理ソフトです。国産のオープンソースで、日本語の資料が多いのが特徴です。このシリーズでは、Hinemos を構築から移行の段取りまで一通り触ります。
@@ -46,7 +46,7 @@ Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの�
 | Step 2（ポート） | 2.2.9 ネットワークの要件 | どこからどこへ、どのポートでつながるか |
 | Step 3 | 3.1.1 Hinemosクライアントを利用するには、3.1.4 パースペクティブの表示方法、4.3.5.4 ユーザのパスワードを変更する | 接続先URL の意味、初期のユーザーとパスワード |
 | Step 4 | 4.1.5.1 ノード情報を作成する、4.4.4.1 全通知種別共通の設定、4.4.4.3・4.4.4.4 イベント通知・メール通知の設定、5.1.4.11 PING監視(数値)の設定 | 通知の抑制（初回通知のカウント、二回目以降の通知）、PING 監視の判定の初期値 |
-| Step 4（メール） | 4.4.8.3.2 メール通知の送信先サーバを設定する | `mail.smtp.host` などの Hinemos プロパティ |
+| Step 4（メール） | 4.4.2.1.1 メール通知を実行するための前提条件、4.4.8.3.2 メール通知の送信先サーバを設定する、4.5.5.10 Hinemosプロパティを変更する | `mail.smtp.host` などの Hinemos プロパティ |
 | Step 5 | 4.1.5.15 スコープを作成する、4.1.5.17 スコープへノードを割当てる | スコープの階層 |
 
 ### マニュアルに無い作業
@@ -57,10 +57,11 @@ Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの�
 |---|---|---|---|
 | 準備1〜4 | Proxmox のブリッジ・テンプレート・VM の作成、Tera Term の転送 | ラボの環境づくり | 社内の仮想基盤の手順で、OS をインストールしたサーバーを用意する |
 | Step 1 | パッケージを別の VM で集めて持ち込む | インストール先がインターネットに出られないため | インストール先が社内のリポジトリにつながるなら不要。つながらないなら同じことをする |
-| Step 1・2 | 日本語の言語パック・postfix・firewalld | Step 1 の表のとおり | Step 1 の表のとおり |
+| 準備3 | メールサーバー（lab-mail）を自動で用意する | ラボには社内のメールサーバーが無いため。本番のメールサーバーの代わり | 作らない。社内のメールサーバーを使う（その担当者に、Hinemos から送ってよいかを確認する） |
+| Step 1・2 | 日本語の言語パック・firewalld | Step 1 の表のとおり | Step 1 の表のとおり |
 | Step 2 | `localectl` で OS の言語を日本語にする | マニュアルの「`LANG` が `ja_JP.UTF-8`」を満たすための OS の操作 | OS を日本語でインストールしてあれば不要 |
 | Step 2 | firewalld でポートを開ける | マニュアル 2.2.9 のポートを、OS で受け入れるための操作 | 同じことをする。開けるポートは、社内のルールとマニュアル 2.2.9 から決める |
-| Step 4 | `mail` コマンドで試しのメールを送る | ラボのメールサーバー（postfix）が動くかの確認 | メールサーバーの担当者と、Hinemos から届くかを確認する |
+| Step 4 | `curl` で、マネージャーからメールサーバーに試しのメールを送る | Hinemos の設定の前に、マネージャーからメールサーバーの 25 番に届くかの確認 | メールサーバーの担当者と、Hinemos から届くかを確認する |
 | Step 4 | `qm shutdown` で監視される側を止める | 障害を起こして通知を確かめるため | 試験として行う場合は、止めてよいサーバーかを事前に調整する |
 | Step 6 | `break.sh` で障害を仕込む | 切り分けの練習 | しない |
 
@@ -92,6 +93,7 @@ flowchart LR
     V0 --- HOST --- V30
     V30 --- M["VM 931 hinemos-mgr<br>172.30.0.10<br>ゲートウェイ無し"]
     V30 --- S["VM 932 lab-srv1<br>172.30.0.21<br>ゲートウェイ無し"]
+    V30 --- ML["VM 933 lab-mail<br>172.30.0.25<br>メールサーバー"]
     V30 --- D["VM 939 lab-dl<br>172.30.0.99<br>ゲートウェイ 172.30.0.1"]
   end
 ```
@@ -109,9 +111,10 @@ hinemos-mgr と lab-srv1 にはゲートウェイ（外への出口）を設定�
 |---|---|---|
 | hinemos-mgr | Hinemos マネージャーと Web クライアント | 出られない |
 | lab-srv1 | 監視される側のサーバー | 出られない |
+| lab-mail | メールサーバー（本番の社内メールサーバーの代わり）。Hinemos からのメールを受け取り、`labadmin` のメールボックスに入れる | 出られる（作るときにメールサーバーのソフトを入れるため） |
 | lab-dl | パッケージをそろえるダウンロード用の VM | 出られる |
 
-3台とも Oracle Linux 9 です。Hinemos のマネージャーの対応 OS は、**RHEL（Red Hat Enterprise Linux）・Oracle Linux・Amazon Linux 2023** です（マニュアル 2.2.1.2）。このうち Oracle Linux は無償で使え、RHEL と互換なので、手順は RHEL 9 でもそのまま使えます。
+4台とも Oracle Linux 9 です。Hinemos のマネージャーの対応 OS は、**RHEL（Red Hat Enterprise Linux）・Oracle Linux・Amazon Linux 2023** です（マニュアル 2.2.1.2）。このうち Oracle Linux は無償で使え、RHEL と互換なので、手順は RHEL 9 でもそのまま使えます。
 
 ## 環境の準備
 
@@ -174,7 +177,7 @@ bash create-template-ol9.sh
 
 `: OK` は、ダウンロードしたイメージが公開されているハッシュ値と一致した（途中で壊れていない）という意味です。VMID 9000（Ubuntu）と同じく、このテンプレートも撤去の対象外です。
 
-### 準備3：VM を3台作る
+### 準備3：VM を4台作る
 
 **Proxmox の Shell**
 
@@ -193,18 +196,24 @@ bash create.sh
 ホスト用の鍵: 作成
 VM 931 (hinemos-mgr): 作成
 VM 932 (lab-srv1): 作成
+VM 933 (lab-mail): 作成
 VM 939 (lab-dl): 作成
 VM 931: 起動
 VM 932: 起動
+VM 933: 起動
 VM 939: 起動
 172.30.0.99 に SSH できるのを待っています（最大5分）....... → OK
 172.30.0.21 に SSH できるのを待っています（最大5分） → OK
+172.30.0.25 に SSH できるのを待っています（最大5分）... → OK
 172.30.0.10 に SSH できるのを待っています（最大5分）.......... → OK
 マネージャーの SELinux: Disabled
+メールサーバーの postfix: active
 完了
 ```
 
 マネージャーだけ、初回の起動時に **SELinux を無効にして再起動**するように設定しています。Hinemos のマネージャーと Web クライアントは、SELinux が無効のサーバーにしか入れられないためです（マニュアルの要件）。
+
+lab-mail には、作るときにメールサーバーのソフト（postfix）を入れ、172.30.0.0/24 から届いた `@lab.example` あてのメールを受け取るように設定しています。本番では社内のメールサーバーが**すでにある**前提なので、ハンズオンの手順には含めず、環境を作るときに自動で用意しています。
 
 ### 準備4：Tera Term で接続する
 
@@ -243,7 +252,7 @@ VM 939: 起動
 | `wsmancli` | Windows サービス監視を使うときは必須（表 2-2-1-5） | Windows のサーバーを監視するなら入れる |
 | `java-1.8.0-openjdk-devel`・`sysstat`・`lsof`・`tcpdump` | 推奨 | 入れる（障害のときの調査に使う） |
 | `glibc-langpack-ja` | **マニュアルに無い**。マニュアルは「`LANG` が `ja_JP.UTF-8` であること」を求めていて（2.2.1.5・2.2.2.5）、そのための日本語の言語データ。**インストール先の glibc と同じ版を指定する**（下の「何が起きているか」） | OS を日本語でインストールしてあれば最初から入っている。最小構成や、今回のようなクラウド用のイメージは英語だけなので、入れる |
-| `postfix`・`s-nail` | **マニュアルに無い**。ラボにはメールサーバーが無いので、マネージャー自身にメールサーバーを置き、届いたメールを読むため | 入れない。社内のメールサーバーを、Hinemos の設定（`mail.smtp.host`）で指定する |
+| `postfix`・`s-nail` | **集めない**。メールサーバーは別の VM（lab-mail）が受け持つ。Hinemos はメールサーバーにメールを渡すだけで、マネージャーにメールサーバーのソフトは要らない | 入れない。社内のメールサーバーを、Hinemos の設定（`mail.smtp.host`）で指定する |
 | `firewalld` | **集めない**。OS の標準の機能で、テンプレートに最初から入っている（一覧に入れると、入っているものが新しい版に更新されてしまう） | 社内のルールに従う。マニュアル 2.2.9 のポートの一覧を元に、開けるポートを決める |
 | `dnf-plugins-core`・`createrepo_c` | **マニュアルに無い**。集めて持ち込むための道具で、lab-dl にだけ入れる | インストール先が社内のリポジトリ（Red Hat Satellite やミラー）につながるなら不要 |
 
@@ -270,7 +279,7 @@ curl -fLO https://github.com/hinemos/hinemos/releases/download/v7.2.0/hinemos-7.
 # この VM の glibc の版を調べる（hinemos-mgr と同じテンプレートなので、同じ版のはず）
 GLIBC_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc); echo $GLIBC_VER
 # 集めるパッケージの一覧（マニュアルの必須・推奨と、上の表で足すもの。日本語の言語パックは glibc と同じ版）
-PKGS="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER postfix s-nail"
+PKGS="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER"
 # ① この VM に入れるとしたら必要になるものを、入れずにダウンロードだけする（弱い依存は除く）
 dnf -y install --downloadonly --downloaddir=. --setopt=install_weak_deps=False $PKGS
 # パッケージを集める道具（dnf download）と、リポジトリの目次を作る道具を入れる
@@ -305,8 +314,8 @@ HTTP/2 200
 ...
 2.34-272.0.1.el9_8
 ...
-430
-665M	.
+424
+662M	.
 ```
 
 1行目の glibc の版は、テンプレートの版によって変わります（Step 2 で、hinemos-mgr と同じかを確かめます）。rpm の数と大きさは、その時点のパッケージの版によって少し変わります。ホストに `hinemos-offline.tar`（約670MB）ができ、マネージャーに展開されれば完了です。
@@ -351,7 +360,7 @@ dnf clean all
 # 以降の dnf を、持ち込んだリポジトリだけに向け、毎回目次を読み直す（長いので変数にする。-y は付けず、入るものを見てから y を押す）
 DNF="dnf --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
 # Hinemos が必要とするパッケージを入れる（Step 1 と同じ一覧。弱い依存は入れない。Upgrading の欄が無いことを確かめてから y）
-$DNF --setopt=install_weak_deps=False install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER postfix s-nail
+$DNF --setopt=install_weak_deps=False install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER
 # OS の言語を日本語にする（Hinemos はインストール時の言語の設定を引き継ぐ）
 localectl set-locale LANG=ja_JP.UTF-8
 # 設定されたことを確かめる
@@ -364,8 +373,8 @@ $DNF --setopt=install_weak_deps=False install hinemos-7.2-manager hinemos-7.2-we
 grep "export LANG" /opt/hinemos/etc/hinemos.cfg
 # マネージャーと Web クライアントを起動する（マネージャーは起動に1〜2分かかる）
 systemctl start hinemos_manager hinemos_web
-# メールの配送（postfix）とファイアウォール（firewalld）を起動し、自動起動にする
-systemctl enable --now postfix firewalld
+# ファイアウォール（firewalld）が動いていて、自動起動になっていることを確かめる（テンプレートでは最初から有効）
+systemctl enable --now firewalld
 ```
 
 1〜2分待ってから、何が動いているかを確かめます。
@@ -517,10 +526,10 @@ Hinemos は、3つのサービスでできています。
 
 - **マニュアルは `rpm -ivh` で入れていますが、ここでは `dnf install` を使っています。** どちらも同じ rpm を入れます。`rpm` は足りない部品があると止まるだけですが、`dnf` は持ち込んだリポジトリから足りない部品を探して一緒に入れてくれます。インストーラー（rpm の中のスクリプト）は最初に SELinux を確かめ、無効でなければ「Please disable SELinux.」と表示して止まります。
 - **Hinemos の言語は、インストールしたときのシェルの `LANG` で決まります。** `localectl` だけでは今のシェルに反映されないので、`export LANG=ja_JP.UTF-8` も実行しています。英語で入ってしまったときは、マニュアルの「Hinemosマネージャのロケールと文字コードを変更する」で直します。
-- **`localectl`・`postfix`・`firewalld` の操作は、マニュアルには書かれていない OS 側の作業です。** マニュアルが求めているのは「`LANG` が `ja_JP.UTF-8` であること」「必要なポートで通信できること」までで、その実現方法は OS の手順になります。postfix はラボだけのもので、本番では社内のメールサーバーを使います（Step 1 の表）。
+- **`localectl`・`firewalld` の操作は、マニュアルには書かれていない OS 側の作業です。** マニュアルが求めているのは「`LANG` が `ja_JP.UTF-8` であること」「必要なポートで通信できること」までで、その実現方法は OS の手順になります。
 - **Web クライアントは「画面の係」で、監視そのものはしていません。** Web クライアントを止めても、マネージャーは監視とメールを続けます（Step 6 で体験します）。
 - **ファイアウォールは、外から受ける必要がある口だけを開けます。** 24001（DB）は全部の待ち受け（`0.0.0.0`）になっていますが、外から触らせる理由はありません。開けたままにすると、DB に直接つながれる危険があります。
-- **入るパッケージの数は 100 個台です。** 一覧に書いたのは 16 個ですが、マニュアルの必須の `java-1.8.0-openjdk` が、画面の表示に使う部品（`gtk3`・`libX11` など）を多く必要とします。Hinemos のマネージャーは画面の無いサーバーでも動きますが、マニュアルが `java-1.8.0-openjdk` を指定しているので、それに従います。画面まわりを省いた `java-1.8.0-openjdk-headless` もありますが、マニュアルの対象外なので使いません。
+- **入るパッケージの数は 100 個台です。** 一覧に書いたのは 14 個ですが、マニュアルの必須の `java-1.8.0-openjdk` が、画面の表示に使う部品（`gtk3`・`libX11` など）を多く必要とします。Hinemos のマネージャーは画面の無いサーバーでも動きますが、マニュアルが `java-1.8.0-openjdk` を指定しているので、それに従います。画面まわりを省いた `java-1.8.0-openjdk-headless` もありますが、マニュアルの対象外なので使いません。
 - **弱い依存を入れないと、数はおよそ半分になります。** 付けずに入れると、Java が「あると便利」とする `flatpak`・`pipewire`（音声）・`tracker`（ファイル検索）なども入り、200 個を超えます。どれも Hinemos には関係なく、入れておくと更新の手間と、攻撃される入口が増えます。
 - `snmpd` は、マネージャー自身の状態を確かめる「セルフチェック」のために、インストーラーが設定して起動します。
 
@@ -548,6 +557,7 @@ flowchart LR
 | マネージャーから | マネージャー → 機器・サーバー | UDP 161 | SNMP でのリソース監視 | 「ネットワーク機器と Syslog」の回 |
 | マネージャーから | マネージャー → 機器・サーバー | ICMP | Ping 監視 | Step 4 で使う（相手が ping に返事をする必要がある） |
 | マネージャーから | マネージャー → Windows | TCP 5985・5986（WinRM） | Windows サービス監視 | 次回 |
+| マネージャーから | マネージャー → メールサーバー | TCP 25（`mail.smtp.port` で変更できる） | メール通知。**2.2.9 の表には無い**が、4.4.8.3.2 の設定のとおり必要 | Step 4 で使う（lab-mail の 25 番） |
 | マネージャーの中だけ | — | TCP 24001（DB）・7100 / 7101（JMX）、UDP 161（セルフチェック） | 内部の通信 | 開けない |
 
 - 「マネージャーから」の通信は、**監視される側**（サーバーのファイアウォール・途中のネットワーク機器）で受け入れる設定が要ります。マネージャーのファイアウォールだけ開けても、監視はできません。
@@ -597,16 +607,34 @@ flowchart LR
 
 Hinemos の基本の流れは、**ノードを登録する → 通知を作る → 監視を作る（どのノードを・どう見て・どの通知で知らせるか）→ 監視履歴で見る**、です。lab-srv1 を Ping で監視し、止まったらメールが届くようにします。
 
-**① メールが届く準備（hinemos-mgr）**
+**① メールサーバーに送れるようにする**
 
-Hinemos は、初期設定ではマネージャー自身（`127.0.0.1` の 25 番）にメールを渡します。Step 2 で postfix を起動したので、同じサーバーの `labadmin` ユーザーに届くか試します。
+Hinemos は、メールを自分では配らず、**Hinemos プロパティ `mail.smtp.host` に書いたメールサーバー**に渡します（マニュアル 4.4.8.3.2）。初期値は `127.0.0.1`（マネージャー自身）なので、そのままではメールが送れません。lab-mail（172.30.0.25）に変えます。
+
+まず、マネージャーからメールサーバーの 25 番に届くかを、Hinemos の外で確かめます。
+
+**hinemos-mgr**
 
 ```bash
-# labadmin あてに試しのメールを送る
-echo "test from hinemos-mgr" | mail -s "mail test" labadmin@localhost
-# labadmin のメールボックスの、件名の一覧を表示する
-mail -H -u labadmin
+# 試しのメールの中身を作る
+printf 'From: admin@hinemos.com\nTo: labadmin@lab.example\nSubject: smtp test from hinemos-mgr\n\nhello\n' > /tmp/testmail.txt
+# メールサーバー（lab-mail の 25 番）に、labadmin@lab.example あてで送る
+curl -sS smtp://172.30.0.25:25 --mail-from admin@hinemos.com --mail-rcpt labadmin@lab.example -T /tmp/testmail.txt && echo 送信OK
 ```
+
+届いたかを、lab-mail で確かめます。
+
+**Proxmox の Shell**
+
+```bash
+# lab-mail の labadmin のメールボックスの、件名の一覧を表示する
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.25 'mail -H'
+```
+
+届いていたら、Hinemos の設定を変えます（Web 画面）。
+
+1. 「パースペクティブ表示」→「メンテナンス」を開き、「メンテナンス[Hinemosプロパティ]」を表示する
+2. `mail.smtp.host` を選んで「変更」し、値を `172.30.0.25` にして「OK」
 
 **② ノードを登録する（Web 画面）**
 
@@ -629,7 +657,7 @@ mail -H -u labadmin
 | 通知種別 | 通知ID | 設定 |
 |---|---|---|
 | イベント | `EVENT-ALL` | 重要度（情報・警告・危険・不明）をすべてチェック |
-| メール | `MAIL-ADMIN` | 重要度（情報・警告・危険・不明）をすべてチェックし、それぞれのメールアドレスに `labadmin@localhost`。「重要度変化後の二回目以降の通知」は「**通知しない**」 |
+| メール | `MAIL-ADMIN` | 重要度（情報・警告・危険・不明）をすべてチェックし、それぞれのメールアドレスに `labadmin@lab.example`。「重要度変化後の二回目以降の通知」は「**通知しない**」 |
 
 **④ Ping 監視を作る（Web 画面）**
 
@@ -655,13 +683,13 @@ mail -H -u labadmin
 qm shutdown 932
 ```
 
-3. 2分ほど待ち、「監視履歴[イベント]」と hinemos-mgr のメールを確かめる
+3. 2分ほど待ち、「監視履歴[イベント]」と lab-mail のメールを確かめる
 
-**hinemos-mgr**
+**Proxmox の Shell**
 
 ```bash
-# labadmin のメールボックスの、件名の一覧を表示する
-mail -H -u labadmin
+# lab-mail の labadmin のメールボックスの、件名の一覧を表示する
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.25 'mail -H'
 ```
 
 4. lab-srv1 を起動し、2分ほど待って、もう一度イベントとメールを確かめる
@@ -675,10 +703,14 @@ qm start 932
 
 ### 期待される結果
 
-① の試しのメールが、一覧に出ます（件名や日時の表示は環境によって少し違います）。
+① の試しのメールは、`送信OK` と表示され、lab-mail の一覧に出ます（日時の表示は環境によって少し違います）。
 
 ```
->N  1 root                  Fri Dec 25 21:30  13/434   "mail test"
+送信OK
+```
+
+```
+>N  1 admin@hinemos.com     Fri Dec 25 21:30  14/447   "smtp test from hinemos-mgr"
 ```
 
 ⑤ では、次の順に変わります。
@@ -768,14 +800,14 @@ bash break.sh
 | ブラウザで Hinemos の Web 画面にログインできる | | |
 | lab-srv1 の `PING-LAB` が「情報」になる | | |
 | 作業PC から lab-srv1 に SSH できる | | |
-| lab-srv1 を止めると、`labadmin` にメールが届く | | |
+| lab-srv1 を止めると、lab-mail の `labadmin` にメールが届く | | |
 
 <details>
 <summary>ヒント：考え方</summary>
 
 - Step 2 の表を思い出します。**画面・監視・メールは、それぞれ別のサービス**が受け持っています。どれが動いていないかを、`systemctl` で確かめます。
 - 「Ping が返らない」ことと「サーバーが止まっている」ことは、同じではありません。lab-srv1 に SSH できるかどうかで、切り分けられます。
-- メールを送るのは Hinemos ですが、配るのは postfix です。Hinemos のログ（`/opt/hinemos/var/log/hinemos_manager.log`）にも手がかりが出ます。
+- メールを送るのは Hinemos ですが、受け取って配るのはメールサーバー（lab-mail）です。Hinemos のログ（`/opt/hinemos/var/log/hinemos_manager.log`）にも手がかりが出ます。
 
 </details>
 
@@ -822,20 +854,27 @@ sudo sysctl -w net.ipv4.icmp_echo_ignore_all=0
 <details>
 <summary>メールが届かない原因</summary>
 
-hinemos-mgr の **postfix（メールの配送）が止まっていました**。Hinemos は監視も通知も正しく動いていて、監視履歴にはイベントが出ます。メールを渡す相手（`127.0.0.1` の 25 番）がいないので、送れなかっただけです。
+**lab-mail（メールサーバー）の postfix が止まっていました**。Hinemos は監視も通知も正しく動いていて、監視履歴にはイベントが出ます。渡す相手のメールサーバーが受け取らないので、送れなかっただけです。
 
 **hinemos-mgr**
 
 ```bash
-# postfix の状態を表示する
-systemctl status postfix --no-pager
-# Hinemos のログから、メールの送信に関する行を探す
+# Hinemos のログから、メールの送信に関する行を探す（送信に失敗した記録が出る）
 sudo grep -i mail /opt/hinemos/var/log/hinemos_manager.log | tail -5
-# postfix を起動する
-sudo systemctl start postfix
+# メールサーバーの 25 番に届くか（Step 4 の①と同じ確かめ方）
+curl -sS smtp://172.30.0.25:25 --mail-from admin@hinemos.com --mail-rcpt labadmin@lab.example -T /tmp/testmail.txt && echo 送信OK
 ```
 
-本番では、メールはマネージャーの外のメールサーバーに渡すことが多く（Hinemos の設定 `mail.smtp.host`）、そこが止まっても同じことが起きます。**通知の経路のどこで止まったか**を、「監視履歴にイベントはあるか（Hinemos までは正常）」→「メールサーバーに届いたか」の順に確かめます。
+**Proxmox の Shell**
+
+```bash
+# lab-mail の postfix の状態を表示する
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.25 'systemctl status postfix --no-pager | head -3'
+# lab-mail の postfix を起動する
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.25 'sudo systemctl start postfix'
+```
+
+本番でも同じで、メールサーバーが止まっていたり、マネージャーからの 25 番がファイアウォールで止められていたりすると、こうなります。**通知の経路のどこで止まったか**を、「監視履歴にイベントはあるか（Hinemos までは正常）」→「Hinemos のログに送信の失敗があるか」→「メールサーバーの 25 番に届くか」の順に確かめます。メールサーバーは別の担当者が管理していることが多いので、どこまでが自分の側で正常かを示せると、問い合わせが早く進みます。
 
 </details>
 
@@ -865,13 +904,14 @@ sudo systemctl start postfix
 ```bash
 # このハンズオンのフォルダに移動する
 cd /root/labs/202612-hinemos-manager
-# VM 3台・snippets・持ち出した tar を削除し、残っていないか表示する
+# VM 4台・snippets・持ち出した tar を削除し、残っていないか表示する
 bash destroy.sh
 ```
 
 ```
 VM 931: 停止・削除
 VM 932: 停止・削除
+VM 933: 停止・削除
 VM 939: 停止・削除
 ...
 ==> 確認（何も表示されなければ撤去完了）
@@ -882,7 +922,7 @@ VM 939: 停止・削除
 **Proxmox の Shell**
 
 ```bash
-# 931・932・939 が無いことを確かめる（9000・9010・9100 は残っていてよい）
+# 931・932・933・939 が無いことを確かめる（9000・9010・9100 は残っていてよい）
 qm list
 ```
 

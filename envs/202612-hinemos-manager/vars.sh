@@ -17,8 +17,11 @@ LAB_TAG=lab-202612-hinemos-manager
 HOST_KEY=/root/.ssh/lab_hinemos        # ホストから VM を操作するための鍵（無ければ create.sh が作る）
 KEYS_FILE=/root/lab_hinemos_keys.pub   # VM に登録する公開鍵（作業PC の鍵＋ホストの鍵）
 VENDOR_SNIPPET=lab-hinemos-manager-vendor.yaml
+MAIL_SNIPPET=lab-hinemos-mail-vendor.yaml
+MAIL_DOMAIN=lab.example                # lab-mail が自分あてとして受け取るドメイン（labadmin@lab.example）
 
 MGR_ID=931;  MGR_NAME=hinemos-mgr; MGR_IP=172.30.0.10; MGR_MEM=4096; MGR_CORES=2
 SRV_ID=932;  SRV_NAME=lab-srv1;    SRV_IP=172.30.0.21; SRV_MEM=1024; SRV_CORES=1
+MAIL_ID=933; MAIL_NAME=lab-mail;   MAIL_IP=172.30.0.25; MAIL_MEM=1024; MAIL_CORES=1   # 社内のメールサーバーの代わり
 DL_ID=939;   DL_NAME=lab-dl;       DL_IP=172.30.0.99;  DL_MEM=1024;  DL_CORES=1
-ALL_IDS="$MGR_ID $SRV_ID $DL_ID"
+ALL_IDS="$MGR_ID $SRV_ID $MAIL_ID $DL_ID"

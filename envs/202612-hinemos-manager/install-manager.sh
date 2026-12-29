@@ -9,7 +9,7 @@ REPO_DIR=/root/hinemos-offline
 # collect-packages.sh と同じ一覧（日本語の言語パックは、この VM の glibc と同じ版）
 MANUAL_PACKAGES="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils
 sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts"
-EXTRA_PACKAGES="glibc-langpack-ja-$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc) postfix s-nail"
+EXTRA_PACKAGES="glibc-langpack-ja-$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc)"
 # 外から受ける通信（Web 画面・Syslog・SNMP トラップ）。エージェントを使う回で 8083/tcp を足す
 OPEN_PORTS="80/tcp 514/tcp 514/udp 162/udp"
 # ====================================
@@ -35,7 +35,7 @@ echo "==> Hinemos マネージャーと Web クライアント"
 $DNF install --setopt=install_weak_deps=False hinemos-*-manager hinemos-*-web
 
 echo "==> 起動"
-systemctl enable --now postfix firewalld
+systemctl enable --now firewalld
 systemctl start hinemos_manager hinemos_web
 
 echo "==> ファイアウォール"

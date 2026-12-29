@@ -5,7 +5,7 @@
 | ファイル | 実行場所 | 役割 |
 |---|---|---|
 | vars.sh | ― | 設定値。環境が変わったらここだけ直す |
-| create.sh | Proxmox の Shell | VM 3台（931 hinemos-mgr・932 lab-srv1・939 lab-dl）を作って起動する。何度実行してもよい |
+| create.sh | Proxmox の Shell | VM 4台（931 hinemos-mgr・932 lab-srv1・933 lab-mail・939 lab-dl）を作って起動する。何度実行してもよい |
 | collect-packages.sh | ダウンロード用の VM（root） | Hinemos と依存パッケージを集め、持ち込めるローカルのリポジトリにする |
 | install-manager.sh | マネージャーの VM（root） | 持ち込んだリポジトリから、オフラインで入れて起動する |
 | break.sh | Proxmox の Shell | Step 6 で障害を仕込む（先に中身を読まない） |
@@ -22,6 +22,7 @@
 |---|---|---|---|
 | 931 hinemos-mgr | 172.30.0.10 | 無し | 4GB |
 | 932 lab-srv1 | 172.30.0.21 | 無し | 1GB |
+| 933 lab-mail | 172.30.0.25 | 172.30.0.1（作るときに postfix を入れるため） | 1GB |
 | 939 lab-dl | 172.30.0.99 | 172.30.0.1（外に出られる） | 1GB |
 
 ## 別の環境（ESXi など）で作り直すとき

@@ -16,9 +16,8 @@ sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts"
 # マニュアルに無いが足すもの（理由は README と記事の Step 1 の表）
 #   glibc-langpack-ja : マニュアルの要件「LANG=ja_JP.UTF-8」のための日本語の言語データ。
 #                       インストール先の glibc と同じ版にそろえ、OS の既存のパッケージを更新しないようにする
-#   postfix・s-nail   : ラボだけ。マネージャー自身でメールを受けて読むため（本番では入れない）
 GLIBC_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc)
-EXTRA_PACKAGES="glibc-langpack-ja-$GLIBC_VER postfix s-nail"
+EXTRA_PACKAGES="glibc-langpack-ja-$GLIBC_VER"
 PACKAGES="$MANUAL_PACKAGES $EXTRA_PACKAGES"
 # ====================================
 
