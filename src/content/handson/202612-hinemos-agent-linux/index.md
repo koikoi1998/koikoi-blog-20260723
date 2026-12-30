@@ -3,7 +3,7 @@ title: "Hinemos エージェントで Linux サーバーの中を監視する"
 description: "監視される Linux サーバーに、閉じたネットワークのまま Hinemos エージェントと SNMP を入れる。CPU とログファイルを監視し、「監視の経路の異常」と「本当の異常」を切り分ける"
 kind: handson
 series: hinemos
-status: todo
+status: done
 env: [proxmox]
 tags: [hinemos, monitoring, linux, snmp, agent, troubleshooting]
 pubDate: 2026-12-30
@@ -242,7 +242,7 @@ java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-2.34-
 ...
 Transaction Summary
 =============================================================================
-Install  1xx Packages
+Install  99 Packages
 
 Is this ok [y/N]:
 ```
