@@ -3,7 +3,7 @@ title: "Hinemos マネージャーを閉じたネットワークに構築し、�
 description: "インターネットに出られないサーバーに、持ち込んだパッケージだけで Hinemos を入れる。ノードの登録・Ping 監視・メール通知を作り、サーバーを止めて通知が届くまでの流れを確かめる"
 kind: handson
 series: hinemos
-status: todo
+status: done
 env: [proxmox]
 tags: [hinemos, monitoring, linux, rhel, offline-install, troubleshooting]
 pubDate: 2026-12-25

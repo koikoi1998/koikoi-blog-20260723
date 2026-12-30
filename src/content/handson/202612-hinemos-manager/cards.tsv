@@ -1,0 +1,10 @@
+インターネットに出られない Oracle Linux 9 のサーバーに、別の VM で集めた rpm を持ち込んで `dnf` で入れるには、集めたフォルダに何をしておく？ 持ち込んだ先ではどう指定する？	`createrepo_c .` で目次（repodata）を作る。持ち込んだ先では `dnf --disablerepo=* --repofrompath=offline,file:///フォルダ` で、そのフォルダだけをリポジトリにする
+Oracle Linux 9 で `glibc-langpack-ja` を入れようとして `cannot install both glibc-2.34-290… and glibc-2.34-272…` と出た。原因と、OS を更新せずに入れる方法は？	最新の言語パックが最新の glibc を必要としたため（glibc と言語パックは同じ版でなければならない）。`rpm -q glibc` の版を調べ、`glibc-langpack-ja-<その版>` と版を指定して入れる
+オフラインのリポジトリを持ち込み直したのに、`dnf` が前と同じエラーを出し、`Last metadata expiration check: 1:00:34 ago` と表示された。何が起きていて、どうする？	`dnf` が前に読んだ古い目次（キャッシュ）を使っている。`dnf clean all` で捨てるか、`--setopt=<リポジトリ名>.metadata_expire=0` で毎回読み直させる
+RHEL 系で、Hinemos の必須パッケージ（`java-1.8.0-openjdk` など）を `dnf install` すると、約 270 個が入った。数を必要な分に減らすオプションは？ 減るのは何？	`--setopt=install_weak_deps=False`。弱い依存（「あると便利」なもの。Java の場合は `flatpak`・`pipewire` など）が入らなくなり、数はおよそ半分になる
+マニュアルの必須パッケージの一覧を `dnf install` に渡したら、テンプレートに古い版が入っていた `tar` が `Upgrade` に出た。OS のパッケージを更新せずにマニュアルの要件を満たすには？	すでに入っているものを一覧から外し、入っていないものだけを渡す（`rpm -q` で確かめる）。マニュアルが求めているのは「入っていること」で、版の指定は無い
+Hinemos 7.2 のマネージャーのサーバーで動く3つのサービスの名前と、それぞれの役割は？	`hinemos_pg`（内部の DB。24001/tcp）、`hinemos_manager`（監視・通知の本体。8080 など）、`hinemos_web`（ブラウザに画面を出す Web クライアント。80/tcp）
+Hinemos の Web 画面にブラウザで入れないが、`hinemos_manager` は `active` だった。この間、Ping 監視とメール通知はどうなっている？	続いている。監視と通知はマネージャー本体が行い、Web クライアント（`hinemos_web`）は画面を出すだけなので、`hinemos_web` を起動すれば止まっていた間のイベントも見られる
+Hinemos のメール通知は、どこにメールを渡す？ 初期値と、変える場所は？	Hinemos プロパティ `mail.smtp.host` に書いた SMTP サーバー（ポートは `mail.smtp.port`、初期値 25）。初期値は `127.0.0.1`（マネージャー自身）。Web 画面の「メンテナンス[Hinemosプロパティ]」で変え、再起動は不要
+Hinemos の通知の「同じ重要度の監視結果が 3 回以上連続した場合に初めて通知する」は、どういう意味？ 1 と比べて何が変わる？	同じ結果が3回続いてから1回だけ通知する（3回届くのではない）。通知が遅れる代わりに、一瞬だけの失敗では通知しなくなる
+Hinemos のマネージャー（firewalld）で `ss -ltn` には 8080 と 24001 が出ている。Web 画面と Syslog・SNMP トラップを受けるだけなら、firewalld で開けるのはどれ？ 8080 と 24001 を開けない理由は？	80/tcp・514/tcp・514/udp・162/udp。8080 は同じサーバーの Web クライアントが使うマネージャーの入り口、24001 は内部の DB で、どちらも外から触らせる理由が無い（開けると画面や認証を通さずにつながれる）
