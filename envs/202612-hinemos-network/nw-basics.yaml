@@ -1,0 +1,153 @@
+annotations: []
+smart_annotations: []
+nodes:
+- id: n0
+  label: R1
+  node_definition: iol-xe
+  x: 200
+  y: 0
+  configuration:
+  - name: ios_config.txt
+    content: |
+      hostname R1
+      no logging console
+      no ip domain lookup
+      !
+      interface range Ethernet0/2 - 3
+       no ip address
+       shutdown
+      !
+      interface Ethernet0/0
+       description to SW1 (monitoring network)
+       ip address 172.31.0.11 255.255.255.0
+       no shutdown
+      interface Ethernet0/1
+       description to SW1 (service link)
+       no ip address
+       no shutdown
+      !
+      line con 0
+       exec-character-bits 8
+       exec-timeout 0 0
+       logging synchronous
+      end
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: Ethernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: Ethernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: Ethernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: Ethernet0/3
+    type: physical
+    slot: 3
+- id: n1
+  label: SW1
+  node_definition: ioll2-xe
+  x: -100
+  y: 0
+  configuration:
+  - name: ios_config.txt
+    content: |
+      hostname SW1
+      no logging console
+      no ip domain lookup
+      vtp mode transparent
+      vlan 10
+       name SERVICE
+      !
+      interface Ethernet0/0
+       description to monitoring network (Hinemos)
+       switchport mode access
+      interface Ethernet0/1
+       description to R1 Ethernet0/0
+       switchport mode access
+      interface Ethernet0/2
+       description to R1 Ethernet0/1 (service link)
+       switchport mode access
+       switchport access vlan 10
+      interface Ethernet0/3
+       shutdown
+      !
+      interface Vlan1
+       ip address 172.31.0.12 255.255.255.0
+       no shutdown
+      !
+      line con 0
+       exec-character-bits 8
+       exec-timeout 0 0
+       logging synchronous
+      end
+  tags: []
+  interfaces:
+  - id: i0
+    label: Loopback0
+    type: loopback
+  - id: i1
+    label: Ethernet0/0
+    type: physical
+    slot: 0
+  - id: i2
+    label: Ethernet0/1
+    type: physical
+    slot: 1
+  - id: i3
+    label: Ethernet0/2
+    type: physical
+    slot: 2
+  - id: i4
+    label: Ethernet0/3
+    type: physical
+    slot: 3
+- id: n2
+  label: Hinemos-Monitor
+  node_definition: external_connector
+  x: -400
+  y: 0
+  configuration:
+  - name: default
+    content: bridge1
+  tags: []
+  interfaces:
+  - id: i0
+    label: port
+    type: physical
+    slot: 0
+links:
+- id: l0
+  n1: n2
+  i1: i0
+  n2: n1
+  i2: i1
+  conditioning: {}
+  label: Hinemos-Monitor-port<->SW1-Ethernet0/0
+- id: l1
+  n1: n1
+  i1: i2
+  n2: n0
+  i2: i1
+  conditioning: {}
+  label: SW1-Ethernet0/1<->R1-Ethernet0/0
+- id: l2
+  n1: n1
+  i1: i3
+  n2: n0
+  i2: i2
+  conditioning: {}
+  label: SW1-Ethernet0/2<->R1-Ethernet0/1
+lab:
+  title: nw-basics
+  description: '202612-hinemos-network: Step 2-4'
+  notes: ''
+  version: 0.3.1
