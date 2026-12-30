@@ -7,7 +7,7 @@ status: todo
 env: [proxmox]
 tags: [hinemos, monitoring, linux, rhel, offline-install, troubleshooting]
 pubDate: 2026-12-25
-updatedDate: 2026-12-29
+updatedDate: 2026-12-30
 ---
 
 Hinemos は、**監視・ログの収集・ジョブの自動実行**を1つの画面でまとめて扱える運用管理ソフトです。国産のオープンソースで、日本語の資料が多いのが特徴です。このシリーズでは、Hinemos を構築から移行の段取りまで一通り触ります。
@@ -261,7 +261,7 @@ lab-mail には、作るときにメールサーバーのソフト（postfix）�
 | 決まり | 理由 |
 |---|---|
 | **弱い依存は入れない**（`--setopt=install_weak_deps=False`） | 弱い依存は「あると便利」という扱いのパッケージで、無くても動きます。入れると、Java が「あると便利」とする画面・音声まわりのソフト（`flatpak`・`pipewire` など）まで入り、数が倍ほどに増えます。マニュアルの必須・推奨にも含まれません |
-| **すでに入っている OS のパッケージを更新しない** | Hinemos の導入と OS の更新を混ぜないためです。混ぜると、問題が起きたときに、どちらが原因かを切り分けにくくなります。OS の更新は、別の作業として計画して行います |
+| **すでに入っている OS のパッケージを更新しない** | Hinemos の導入と OS の更新を混ぜないためです。混ぜると、問題が起きたときに、どちらが原因かを切り分けにくくなります。OS の更新は、別の作業として計画して行います。そのため、日本語の言語パックは glibc と同じ版を指定し、Step 2 では一覧のうち**まだ入っていないものだけ**を入れます（マニュアルの必須の `tar` はテンプレートに古い版が入っていて、一覧をそのまま `dnf install` に渡すと新しい版に更新されるため。マニュアルが求めているのは「入っていること」で、版の指定はありません） |
 
 **lab-dl**
 
@@ -340,7 +340,9 @@ HTTP/2 200
 
 ### やること
 
-**hinemos-mgr**
+ブロックごとに、すぐ下に**結果の例**を載せています。1つ実行したら、結果を見比べてから次へ進みます。
+
+**① 閉じた環境になっていることを確かめる（hinemos-mgr）**
 
 ```bash
 # root になる
@@ -351,6 +353,21 @@ curl -sS -m 5 -I https://github.com
 ip route
 # SELinux が無効になっているか
 getenforce
+```
+
+結果の例：
+
+```
+curl: (6) Could not resolve host: github.com
+172.30.0.0/24 dev eth0 proto kernel scope link src 172.30.0.10 metric 100
+Disabled
+```
+
+（`curl` は `(28)` のタイムアウトになることもあります。どちらも「外に出られない」という意味です。インターフェースの名前は `ens18` などになることもあります）
+
+**② 持ち込んだものを確かめ、dnf を持ち込んだリポジトリに向ける（hinemos-mgr）**
+
+```bash
 # 持ち込んだファイルが壊れていないか（何も表示されず OK が出れば一致）
 cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
 # この VM の glibc の版を調べ、持ち込んだ日本語の言語パックと同じ版があるか確かめる
@@ -359,45 +376,148 @@ GLIBC_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc); ls glibc-langpack-ja-$GL
 dnf clean all
 # 以降の dnf を、持ち込んだリポジトリだけに向け、毎回目次を読み直す（長いので変数にする。-y は付けず、入るものを見てから y を押す）
 DNF="dnf --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
-# Hinemos が必要とするパッケージを入れる（Step 1 と同じ一覧。弱い依存は入れない。Upgrading の欄が無いことを確かめてから y）
-$DNF --setopt=install_weak_deps=False install java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER
+```
+
+結果の例：
+
+```
+OK
+glibc-langpack-ja-2.34-272.0.1.el9_8.x86_64.rpm
+0 files removed
+```
+
+**③ Hinemos が必要とするパッケージを入れる（hinemos-mgr）**
+
+```bash
+# Step 1 と同じ一覧
+PKGS="java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common tar unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-$GLIBC_VER"
+# 一覧のうち、まだ入っていないものだけを選ぶ（すでに入っているもの＝tar などは、更新しないように外す）
+NEED=$(for p in $PKGS; do rpm -q $p >/dev/null || echo $p; done); echo $NEED
+# 選んだものを入れる（弱い依存は入れない。Upgrading の欄が無いことを確かめてから y）
+$DNF --setopt=install_weak_deps=False install $NEED
+```
+
+結果の例：`echo $NEED` に `tar` が出ません（テンプレートに最初から入っているため）。`y` を押す前に、一覧の最後の `Transaction Summary` を確かめます。**`Install` だけで、`Upgrade` の行が無い**ことが、OS のパッケージを更新していない証拠です。
+
+```
+java-1.8.0-openjdk java-1.8.0-openjdk-devel vim-common unzip zip net-snmp net-snmp-utils sysstat lsof tcpdump wsmancli google-noto-sans-cjk-ttc-fonts glibc-langpack-ja-2.34-272.0.1.el9_8
+...
+Transaction Summary
+=============================================================================
+Install  1xx Packages
+
+Total size: 1xx M
+Is this ok [y/N]:
+```
+
+数は 100 個台になります（マニュアルの必須の `java-1.8.0-openjdk` が、画面まわりの部品を多く必要とするため）。最後に `完了しました!`（英語のままなら `Complete!`）と出れば成功です。
+
+<details>
+<summary>パッケージが入らない・Upgrade の行が出る場合</summary>
+
+| 出力 | 原因 | 対応 |
+|---|---|---|
+| `ls glibc-langpack-ja-…` が「そのようなファイルはありません」 | lab-dl と hinemos-mgr の glibc の版が違う（どちらかで OS を更新した） | lab-dl の `GLIBC_VER` を hinemos-mgr の値にして、Step 1 をやり直す |
+| `cannot install both glibc-…` | 版を指定せずに日本語の言語パックを入れようとした（最新の言語パックが、最新の glibc を必要とする） | 一覧の `glibc-langpack-ja-$GLIBC_VER` を確かめる |
+| 持ち込み直したのに、前と同じエラー | dnf が、前に読んだ古い目次を使っている。`Last metadata expiration check: 1:00:34 ago` のように、少し前の時刻が出ているのが目印 | `dnf clean all` で捨ててから、やり直す |
+| `Upgrade` の行がある | `$NEED` ではなく一覧をそのまま渡した（すでに入っている `tar` が新しい版に更新される）、または新しく入れるものが、入っている部品の新しい版を必要としている | `N` で止め、`echo $NEED` を確かめる。それでも出るなら、何が何を必要としているかを `$DNF repoquery --whatrequires <更新される名前>` で調べる |
+
+エラーで `--allowerasing` を勧められても、付けてはいけません。入っているパッケージを**消して**進めてしまいます。
+
+</details>
+
+**④ OS の言語を日本語にする（hinemos-mgr）**
+
+```bash
 # OS の言語を日本語にする（Hinemos はインストール時の言語の設定を引き継ぐ）
 localectl set-locale LANG=ja_JP.UTF-8
 # 設定されたことを確かめる
 localectl status
 # 今のシェルにも反映する
 export LANG=ja_JP.UTF-8
-# Hinemos のマネージャーと Web クライアントを入れる
+```
+
+結果の例：
+
+```
+System Locale: LANG=ja_JP.UTF-8
+    VC Keymap: us
+   X11 Layout: us
+```
+
+**⑤ Hinemos を入れて起動する（hinemos-mgr）**
+
+```bash
+# Hinemos のマネージャーと Web クライアントを入れる（2つだけが Install に出ることを確かめてから y）
 $DNF --setopt=install_weak_deps=False install hinemos-7.2-manager hinemos-7.2-web
 # マネージャーの言語が日本語になったか（マニュアル 2.3.1 の手順4）
 grep "export LANG" /opt/hinemos/etc/hinemos.cfg
 # マネージャーと Web クライアントを起動する（マネージャーは起動に1〜2分かかる）
 systemctl start hinemos_manager hinemos_web
-# ファイアウォール（firewalld）が動いていて、自動起動になっていることを確かめる（テンプレートでは最初から有効）
-systemctl enable --now firewalld
 ```
 
-1〜2分待ってから、何が動いているかを確かめます。
+結果の例（インストールの最後と、`grep` の結果）：
 
-**hinemos-mgr**
+```
+Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_web.service → /usr/lib/systemd/system/hinemos_web.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_manager.service → /usr/lib/systemd/system/hinemos_manager.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_pg.service → /usr/lib/systemd/system/hinemos_pg.service.
+...
+インストール済み:
+  hinemos-7.2-manager-7.2.0-2.el9.x86_64  hinemos-7.2-web-7.2.0-1.el9.x86_64
+完了しました!
+export LANG=ja_JP.UTF-8
+```
+
+**⑥ 動いているものを確かめる（hinemos-mgr）**
+
+1〜2分待ってから実行します。
 
 ```bash
 # Hinemos の3つのサービスの状態を表示する
 systemctl is-active hinemos_pg hinemos_manager hinemos_web
-# Hinemos が待ち受けているポートを表示する
+# Hinemos が待ち受けているポートを表示する（待ち受けているだけで、ファイアウォールの穴はまだ開いていない）
 ss -ltnup | grep -E 'java|postgres|snmpd'
+# ファイアウォール（firewalld）が動いていて、自動起動になっていることを確かめる（テンプレートでは最初から有効）
+systemctl enable --now firewalld
+# 今、ファイアウォールで開いているポートを表示する（まだ何も無い）
+firewall-cmd --list-ports
 ```
 
-**ここからは自分で組み立てます。** 外から受ける必要がある通信だけを、firewalld で開けてください。今回の範囲で必要なのは次の3つです。
+結果の例：
 
-- 作業PC のブラウザから、Web 画面（Web クライアント）に入る
+```
+active
+active
+active
+udp   UNCONN 0      0         0.0.0.0:161      0.0.0.0:*    users:(("snmpd",...))
+udp   UNCONN 0      0               *:162            *:*    users:(("java",...))
+udp   UNCONN 0      0               *:514            *:*    users:(("java",...))
+tcp   LISTEN 0      1644      0.0.0.0:24001    0.0.0.0:*    users:(("postgres",...))
+tcp   LISTEN 0      50              *:514            *:*    users:(("java",...))
+tcp   LISTEN 0      100             *:80             *:*    users:(("java",...))
+tcp   LISTEN 0      4096            *:8083           *:*    users:(("java",...))
+tcp   LISTEN 0      50              *:8082           *:*    users:(("java",...))
+tcp   LISTEN 0      50              *:8081           *:*    users:(("java",...))
+tcp   LISTEN 0      4096            *:8080           *:*    users:(("java",...))
+...
+
+```
+
+`firewall-cmd --list-ports` は空の行になります。`ss` で見えるのは「Hinemos がその番号で待っている」ことで、外から届くかはファイアウォールで決まります。
+
+**⑦ ファイアウォールを開ける（hinemos-mgr）**
+
+**ここからは自分で組み立てます。** 外から受ける必要がある通信だけを、firewalld で開けてください。今回の範囲で必要なのは次の3つです。どの番号が何に使われるかは、このステップの最後の「Hinemos の通信の全体像」の表にあります。
+
+- 作業PC のブラウザから、Web 画面（Web クライアント）に入る（今回は HTTP で入る）
 - ネットワーク機器やサーバーから、Syslog（TCP と UDP の両方）を受ける
 - ネットワーク機器から、SNMP トラップを受ける
 
 <details>
 <summary>ヒント</summary>
 
-- ポートの番号は、上の `ss` の結果と、このあとの「何が起きているか」の表にあります。
+- ポートの番号は、⑥の `ss` の結果と、「Hinemos の通信の全体像」の表にあります。
 - `firewall-cmd --permanent --add-port=番号/tcp` で追加し、`firewall-cmd --reload` で反映します。`firewall-cmd --list-ports` で確かめます。
 
 </details>
@@ -423,96 +543,20 @@ firewall-cmd --list-ports
 ```
 
 ```
-80/tcp 514/tcp 514/udp 162/udp
+80/tcp 514/tcp 162/udp 514/udp
 ```
 
-8080（マネージャーの入り口）は、今回は Web クライアントが同じサーバーから `localhost` で使うだけなので開けません。エージェントを入れる次回に、8083 を足します。
+- 443（HTTPS）は、Web 画面を HTTPS にする設定をしたときだけ使います。今回は HTTP なので開けません。
+- 8080（マネージャーの入り口）は、Web クライアントが同じサーバーから使うだけなので開けません。エージェントを入れる次回に、8083 を足します。
+- メールサーバーへの 25 番は、マネージャーから**出ていく**通信です。firewalld は初期設定で出ていく通信を止めないので、マネージャー側で開ける必要はありません（受ける側の lab-mail で開けてあります）。
 
 </details>
 
 ### 期待される結果
 
-```
-curl: (6) Could not resolve host: github.com
-```
-
-（`(28)` のタイムアウトになることもあります。どちらも「外に出られない」という意味です）
-
-```
-172.30.0.0/24 dev eth0 proto kernel scope link src 172.30.0.10 metric 100
-Disabled
-OK
-```
-
-（インターフェースの名前は、`eth0` ではなく `ens18` などになることもあります）
-
-<details>
-<summary>パッケージが入らない・Upgrade の行が出る場合</summary>
-
-| 出力 | 原因 | 対応 |
-|---|---|---|
-| `ls glibc-langpack-ja-…` が「そのようなファイルはありません」 | lab-dl と hinemos-mgr の glibc の版が違う（どちらかで OS を更新した） | lab-dl の `GLIBC_VER` を hinemos-mgr の値にして、Step 1 をやり直す |
-| `cannot install both glibc-…` | 版を指定せずに日本語の言語パックを入れようとした（最新の言語パックが、最新の glibc を必要とする） | 一覧の `glibc-langpack-ja-$GLIBC_VER` を確かめる |
-| 持ち込み直したのに、前と同じエラー | dnf が、前に読んだ古い目次を使っている。`Last metadata expiration check: 1:00:34 ago` のように、少し前の時刻が出ているのが目印 | `dnf clean all` で捨ててから、やり直す（記事の手順には最初から入れてある） |
-| `Upgrade` の行がある | 一覧に、すでに入っているパッケージ（`firewalld` など）を書いた | `N` で止め、一覧を Step 1 と見比べる |
-
-エラーで `--allowerasing` を勧められても、付けてはいけません。入っているパッケージを**消して**進めてしまいます。
-
-</details>
-
-パッケージを入れるときは、`y` を押す前に、一覧の最後の `Transaction Summary` を確かめます。**`Install` だけで、`Upgrade` の行が無い**ことが、OS のパッケージを更新していない証拠です。
-
-```
-Transaction Summary
-==================================================================================================
-Install  1xx Packages
-
-Total size: 2xx M
-Installed size: xxx M
-Is this ok [y/N]:
-```
-
-数は 100 個台になります（マニュアルの必須の `java-1.8.0-openjdk` が、画面まわりの部品を多く必要とするため）。`localectl status` は次のように表示されます。
-
-```
-   System Locale: LANG=ja_JP.UTF-8
-       VC Keymap: (unset)
-      X11 Layout: (unset)
-```
-
-Hinemos のインストールの最後に、次のように表示されます。
-
-```
-Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_web.service → /usr/lib/systemd/system/hinemos_web.service.
-Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_manager.service → /usr/lib/systemd/system/hinemos_manager.service.
-Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_pg.service → /usr/lib/systemd/system/hinemos_pg.service.
-...
-完了しました!
-```
-
-```
-export LANG=ja_JP.UTF-8
-```
-
-```
-active
-active
-active
-```
-
-```
-udp   UNCONN 0      0         0.0.0.0:161      0.0.0.0:*    users:(("snmpd",...))
-udp   UNCONN 0      0               *:514            *:*    users:(("java",...))
-udp   UNCONN 0      0               *:162            *:*    users:(("java",...))
-tcp   LISTEN 0      1644      0.0.0.0:24001    0.0.0.0:*    users:(("postgres",...))
-tcp   LISTEN 0      4096            *:8080           *:*    users:(("java",...))
-tcp   LISTEN 0      50              *:8081           *:*    users:(("java",...))
-tcp   LISTEN 0      50              *:8082           *:*    users:(("java",...))
-tcp   LISTEN 0      4096            *:8083           *:*    users:(("java",...))
-tcp   LISTEN 0      50              *:514            *:*    users:(("java",...))
-tcp   LISTEN 0      100             *:80             *:*    users:(("java",...))
-...
-```
+- `systemctl is-active hinemos_pg hinemos_manager hinemos_web` が3つとも `active`
+- `firewall-cmd --list-ports` に `80/tcp 514/tcp 162/udp 514/udp`（順番は違ってもよい）
+- ③で `Upgrade` の行が出なかった（OS にもともと入っていたパッケージの版が変わっていない）
 
 ### 何が起きているか
 
@@ -524,12 +568,12 @@ Hinemos は、3つのサービスでできています。
 | `hinemos_manager` | マネージャー本体（Java）。監視の実行・通知・ジョブの実行など、仕事は全部ここ | 8080/tcp（画面とつなぐ口）、8083/tcp（エージェント）、514（Syslog）、162/udp（SNMP トラップ） |
 | `hinemos_web` | Web クライアント（Java）。ブラウザに画面を出し、裏でマネージャーの 8080 に話しかける | 80/tcp |
 
-- **マニュアルは `rpm -ivh` で入れていますが、ここでは `dnf install` を使っています。** どちらも同じ rpm を入れます。`rpm` は足りない部品があると止まるだけですが、`dnf` は持ち込んだリポジトリから足りない部品を探して一緒に入れてくれます。インストーラー（rpm の中のスクリプト）は最初に SELinux を確かめ、無効でなければ「Please disable SELinux.」と表示して止まります。
+- **マニュアルは `rpm -ivh` で入れていますが、ここでは `dnf install` を使っています。** どちらも同じ rpm を入れ、rpm の中のインストーラーも同じように動きます。違いは、足りない部品があったときです。`rpm` は「この部品が無い」と表示して止まるだけですが、`dnf` はリポジトリから足りない部品を探して一緒に入れます。③で必要なパッケージを入れ終わっているので、⑤を `rpm -ivh hinemos-7.2-manager-*.rpm hinemos-7.2-web-*.rpm` にしても、同じ結果になります。インターネットに出られるサーバーでも同じで、必要なパッケージを先に入れておけば、マニュアルどおり `rpm -ivh` で入れられます。インストーラー（rpm の中のスクリプト）は最初に SELinux を確かめ、無効でなければ「Please disable SELinux.」と表示して止まります。
 - **Hinemos の言語は、インストールしたときのシェルの `LANG` で決まります。** `localectl` だけでは今のシェルに反映されないので、`export LANG=ja_JP.UTF-8` も実行しています。英語で入ってしまったときは、マニュアルの「Hinemosマネージャのロケールと文字コードを変更する」で直します。
 - **`localectl`・`firewalld` の操作は、マニュアルには書かれていない OS 側の作業です。** マニュアルが求めているのは「`LANG` が `ja_JP.UTF-8` であること」「必要なポートで通信できること」までで、その実現方法は OS の手順になります。
 - **Web クライアントは「画面の係」で、監視そのものはしていません。** Web クライアントを止めても、マネージャーは監視とメールを続けます（Step 6 で体験します）。
 - **ファイアウォールは、外から受ける必要がある口だけを開けます。** 24001（DB）は全部の待ち受け（`0.0.0.0`）になっていますが、外から触らせる理由はありません。開けたままにすると、DB に直接つながれる危険があります。
-- **入るパッケージの数は 100 個台です。** 一覧に書いたのは 14 個ですが、マニュアルの必須の `java-1.8.0-openjdk` が、画面の表示に使う部品（`gtk3`・`libX11` など）を多く必要とします。Hinemos のマネージャーは画面の無いサーバーでも動きますが、マニュアルが `java-1.8.0-openjdk` を指定しているので、それに従います。画面まわりを省いた `java-1.8.0-openjdk-headless` もありますが、マニュアルの対象外なので使いません。
+- **入るパッケージの数は 100 個台です。** 一覧に書いたのは 14 個（テンプレートに入っている `tar` を除くと 13 個）ですが、マニュアルの必須の `java-1.8.0-openjdk` が、画面の表示に使う部品（`gtk3`・`libX11` など）を多く必要とします。Hinemos のマネージャーは画面の無いサーバーでも動きますが、マニュアルが `java-1.8.0-openjdk` を指定しているので、それに従います。画面まわりを省いた `java-1.8.0-openjdk-headless` もありますが、マニュアルの対象外なので使いません。
 - **弱い依存を入れないと、数はおよそ半分になります。** 付けずに入れると、Java が「あると便利」とする `flatpak`・`pipewire`（音声）・`tracker`（ファイル検索）なども入り、200 個を超えます。どれも Hinemos には関係なく、入れておくと更新の手間と、攻撃される入口が増えます。
 - `snmpd` は、マネージャー自身の状態を確かめる「セルフチェック」のために、インストーラーが設定して起動します。
 
@@ -654,10 +698,18 @@ ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.3
 
 「監視設定」パースペクティブの「監視設定[通知]」で「作成」し、次の2つを作ります。
 
-| 通知種別 | 通知ID | 設定 |
+通知種別を選んで「次へ」を押すと、設定の画面が開きます。桃色の欄は入力が必須です。書いていない項目は初期値のまま（空欄のまま）にします。
+
+| 項目 | イベント通知 | メール通知 |
 |---|---|---|
-| イベント | `EVENT-ALL` | 重要度（情報・警告・危険・不明）をすべてチェック |
-| メール | `MAIL-ADMIN` | 重要度（情報・警告・危険・不明）をすべてチェックし、それぞれのメールアドレスに `labadmin@lab.example`。「重要度変化後の二回目以降の通知」は「**通知しない**」 |
+| 通知ID（必須） | `EVENT-ALL` | `MAIL-ADMIN` |
+| 説明 | `すべての重要度をイベントに残す` | `管理者にメールで知らせる` |
+| 重要度変化後の初回通知：同じ重要度の監視結果が「〇」回以上連続した場合に初めて通知する（必須） | `1` | `1` |
+| 重要度変化後の二回目以降の通知 | 常に通知する（初期値） | **通知しない** |
+| 重要度ごとの通知 | 情報・警告・危険・不明をすべてチェック（状態は初期値の「未確認」） | 情報・警告・危険・不明をすべてチェックし、メールアドレスに4つとも `labadmin@lab.example` |
+| メールテンプレートID | ― | 空欄（初期のテンプレートを使う） |
+
+「〇回以上連続した場合に初めて通知する」は、**同じ結果が何回続いたら通知するか**です。`1` なら、状態が変わった1回目ですぐ通知します。`3` にすると、3回続けて同じ結果になるまで待ってから1回通知します（通知が3回届くのではありません）。一瞬だけの失敗で通知しないようにしたいときに増やします。
 
 **④ Ping 監視を作る（Web 画面）**
 
@@ -666,10 +718,16 @@ ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.3
 
 | 項目 | 値 |
 |---|---|
-| 監視項目ID | `PING-SRV1` |
-| スコープ | 「参照」で `lab-srv1` を選ぶ |
-| 実行間隔 | `1分` |
-| 通知ID | `EVENT-ALL` と `MAIL-ADMIN` |
+| 監視項目ID（必須） | `PING-SRV1` |
+| 説明 | `lab-srv1 の死活監視` |
+| スコープ（必須） | 「参照」で `lab-srv1` を選ぶ |
+| 条件：間隔 | `1分`（初期値は5分） |
+| チェック設定・判定 | 初期値のまま（実行回数 1回、間隔 1000ミリ秒、タイムアウト 5000ミリ秒） |
+| 通知ID | 「選択」で `EVENT-ALL` と `MAIL-ADMIN` |
+| アプリケーション（必須） | `PING` |
+| 収集 | チェックしない |
+
+「アプリケーション」は、イベントとステータスの「アプリケーション」欄に出る分類の名前です。何の監視から来た通知かが一目で分かるように、監視の種類で付けます（`PING-SRV1` のように監視項目IDと同じにしても動きます）。
 
 **⑤ 止めて、通知を確かめる**
 
@@ -722,12 +780,12 @@ qm start 932
 | 止めたまま、さらに数分 | 危険のまま | 「危険」のイベントは増えない | 増えない |
 | lab-srv1 を起動して1〜2分後 | lab-srv1：情報 | 「情報」のイベントが増える | 「情報」（復旧）のメールが1通 |
 
-メールの一覧は、例えば次のようになります（件名の書き方は、Hinemos の初期のテンプレートで決まります）。
+メールの一覧は、例えば次のようになります（件名の書き方は、Hinemos の初期のテンプレートで決まります。日時の表示は環境によって違います）。
 
 ```
- N  2 Hinemos Admin         Fri Dec 25 21:33  ...   "[Hinemos] ... 情報 ..."
- N  3 Hinemos Admin         Fri Dec 25 21:37  ...   "[Hinemos] ... 危険 ..."
- N  4 Hinemos Admin         Fri Dec 25 21:41  ...   "[Hinemos] ... 情報 ..."
+ N  2 Hinemos Admin         2026-12-30 04:38   26/1067  "Hinemos通知(情報)"
+ N  3 Hinemos Admin         2026-12-30 04:45   26/1070  "Hinemos通知(危険)"
+ N  4 Hinemos Admin         2026-12-30 04:49   26/1067  "Hinemos通知(情報)"
 ```
 
 ### 何が起きているか
@@ -763,7 +821,7 @@ qm start 932
 
 1. 「リポジトリ[ノード]」→「作成」：ファシリティID `lab-gw`、ファシリティ名 `lab-gw`、プラットフォーム `Linux`、IPv4のアドレス `172.30.0.1`、ノード名 `lab-gw` →「登録」
 2. 「リポジトリ[スコープ]」で一番上のスコープを選んで「作成」：ファシリティID `LAB-SERVERS`、ファシリティ名 `LAB-SERVERS` →「登録」。作った `LAB-SERVERS` を選んで「割当て」→ Ctrl キーを押しながら `lab-srv1` と `lab-gw` を選んで「割当て」
-3. 「監視設定[一覧]」→「作成」→「PING監視（数値）」：監視項目ID `PING-LAB`、スコープ `LAB-SERVERS`、実行間隔 `30秒`、通知ID `EVENT-ALL` と `MAIL-ADMIN` →「登録」
+3. 「監視設定[一覧]」→「作成」→「PING監視（数値）」：監視項目ID `PING-LAB`、スコープ `LAB-SERVERS`、間隔 `30秒`、通知ID `EVENT-ALL` と `MAIL-ADMIN`、アプリケーション `PING` →「登録」
 4. 「監視設定[一覧]」で `PING-SRV1` を選び、「無効」にする
 
 監視履歴[ステータス]には、`PING-LAB` の行が2つ（lab-srv1 と lab-gw）出ます。
@@ -846,6 +904,8 @@ sysctl net.ipv4.icmp_echo_ignore_all
 # 返事をするように戻す
 sudo sysctl -w net.ipv4.icmp_echo_ignore_all=0
 ```
+
+`sysctl -w` の設定はメモリの上だけにあるので、**lab-srv1 を再起動しても元に戻ります**。ただし、それは「直した」のではなく「消えた」だけです。本番では同じ設定が `/etc/sysctl.d/` のファイルや、ファイアウォールのルールに書かれていることが多く、その場合は再起動しても直りません。再起動で直ったときも、**何が原因だったか**（今回なら `sysctl` の値）を確かめてから終わりにします。
 
 現場では、ファイアウォールやサーバーの設定で ping を止めていることがよくあります。その場合は、Ping 監視の代わりに、**実際に使うサービスのポートに接続できるか**を見る監視（サービス・ポート監視）を使います。監視の方法は、「何が動いていれば正常と言えるか」から選びます。
 

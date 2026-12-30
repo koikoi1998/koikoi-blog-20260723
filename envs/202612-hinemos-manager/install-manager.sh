@@ -24,7 +24,10 @@ dnf -q clean all
 DNF="dnf -y -q --disablerepo=* --repofrompath=offline,file://$REPO_DIR --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
 
 echo "==> 依存パッケージ（弱い依存は入れない）"
-$DNF install --setopt=install_weak_deps=False $MANUAL_PACKAGES $EXTRA_PACKAGES
+# すでに入っているもの（テンプレートの tar など）は外す。一覧をそのまま渡すと、新しい版に更新されるため
+NEED=$(for p in $MANUAL_PACKAGES $EXTRA_PACKAGES; do rpm -q "$p" >/dev/null || echo "$p"; done)
+echo "入れるもの: $NEED"
+$DNF install --setopt=install_weak_deps=False $NEED
 
 echo "==> 日本語のロケール（Hinemos はインストール時の LANG を引き継ぐ）"
 localectl set-locale LANG=ja_JP.UTF-8
