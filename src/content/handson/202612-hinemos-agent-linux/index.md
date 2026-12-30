@@ -282,8 +282,8 @@ managerAddress=http://172.30.0.40:8083/HinemosWeb/
 **④ インストーラーが変えたところを見る（lab-srv1）**
 
 ```bash
-# snmpd の設定に追記された行（すべての情報を見せる設定）
-tail -1 /etc/snmp/snmpd.conf
+# snmpd の設定に追記された行（すべての情報を見せる設定）。ファイルのどこに入るかは決まっていないので、view の行をすべて表示する
+grep -n '^view' /etc/snmp/snmpd.conf
 # rsyslog に追加された、マネージャーへの転送の設定
 grep -v '^#' /etc/rsyslog.d/rsyslog_hinemos_agent.conf | grep 172.30
 # snmpd が動いているか
@@ -293,10 +293,14 @@ systemctl is-active snmpd
 結果の例：
 
 ```
-view	systemview	included   .1.3.6.1
+53:view    systemview    included   .1.3.6.1.2.1.1
+54:view    systemview    included   .1.3.6.1.2.1.25.1.1
+463:view	systemview	included   .1.3.6.1
 *.info;mail.none;authpriv.none;cron.none		@@172.30.0.40:514
 active
 ```
+
+最初の2行は、もとからある設定（システムの名前と起動時間だけを見せる）です。**`.1.3.6.1` で終わる行**が、インストーラーが足したものです（行番号は環境によって違います）。この行が無ければ、マニュアル 2.5.2.8 の手順で足し、`systemctl restart snmpd` します。
 
 **⑤ エージェントを起動し、ファイアウォールを開ける（lab-srv1）**
 
