@@ -1,0 +1,149 @@
+実施時メモ
+
+
+■メモ1
+以下コマンドを実行しましたが、監視履歴を見るとCPU使用率は59%でした。とりあえずそのまま先へ進みますが必要であれば記事を修正してください。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+# CPU を3分間使い続ける（1コアの VM なので、ほぼ 100% になる）
+timeout 180 sh -c 'while :; do :; done'
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+
+■メモ2
+監視履歴[ステータス]ではなく、監視履歴[ステータス]に表示されていますが、これは記事の誤記との認識で間違いないでしょうか。
+
+
+■メモ3
+数百台規模の端末にエージェントを導入するときの手順を後続のハンズオンで経験しておきたいと感じました。
+
+
+■メモ4（Step5 障害）
+・lab-srv1 の CPU-LINUX が「情報」：×（不明）
+・lab-srv2 の AGENT-LINUX が「情報」：×（危険）
+・lab-srv2 で logger "ERROR lab test" を実行すると、LOG-LINUX のイベントが出る：×（表紙されない）
+・lab-srv2 の CPU-LINUX が「情報」：×（危険）
+
+lab-srv1から確認していきたいと思います。管理画面上でAGENTについては「情報」でありlab-srv1は存在しており、エージェントの導入自体は問題なさそうでした。
+CPUを確認するとSNMP通信ができておらず、CPU使用率がわからないように見えましたので、lab-srv1のポートを確認してみます。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@lab-srv1 hinemos-offline]# firewall-cmd --list-ports
+24005/udp
+[root@lab-srv1 hinemos-offline]#
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+マネージャからエージェントへSNMP（UDP/161）で問い合わせがあるため、エージェント側でこのポートを解放している必要があるのに、現在は上記の通り、表示されなかったので、そのポートを解放してから、状況が改善するかを確認する。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@lab-srv1 hinemos-offline]# firewall-cmd --permanent --add-port=161/udp
+success
+[root@lab-srv1 hinemos-offline]#
+[root@lab-srv1 hinemos-offline]#
+[root@lab-srv1 hinemos-offline]# firewall-cmd --list-ports
+24005/udp
+[root@lab-srv1 hinemos-offline]# firewall-cmd --reload && firewall-cmd --list-ports
+success
+161/udp 24005/udp
+[root@lab-srv1 hinemos-offline]#
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+確認したが状況は改善されていなかったので、lab-srv1側でsnmpdが起動しているかを確認してみる。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@lab-srv1 hinemos-offline]# systemctl is-active snmpd
+active
+[root@lab-srv1 hinemos-offline]#
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+上記の通りサービスは起動しているように見えた。
+マネージャからSNMPで値をとれるかをコマンドで確認してみる。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@hinemos-mgr ~]# snmpwalk -v2c -c public 172.30.0.41 UCD-SNMP-MIB::systemStats | grep Raw | head -4
+UCD-SNMP-MIB::ssCpuRawUser.0 = Counter32: 19112
+UCD-SNMP-MIB::ssCpuRawNice.0 = Counter32: 88
+UCD-SNMP-MIB::ssCpuRawSystem.0 = Counter32: 1251
+UCD-SNMP-MIB::ssCpuRawIdle.0 = Counter32: 1820079
+[root@hinemos-mgr ~]#
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+上記の通り問題なさそうなので、もう少し管理画面で様子を見ることにします。更新しても改善されなかったのですが、ログアウト→ログインしてみるのCPUが「情報」として表示されていることを確認できました。
+・lab-srv1 の CPU-LINUX が「情報」：〇
+
+次はlab-srv2でAGENTが「危険」と表示されていることに対する対応を考えたいと思います。
+まずはエージェントが動作しているかどうかを確認します。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@lab-srv2 hinemos-offline]# systemctl is-active hinemos_agent
+inactive
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+上記の通り起動できていなかったので、起動してから必要なポートも解放されているかどうかをあわせて確認します。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@lab-srv2 hinemos-offline]# service hinemos_agent start
+Redirecting to /bin/systemctl start hinemos_agent.service
+[root@lab-srv2 hinemos-offline]#
+[root@lab-srv2 hinemos-offline]# systemctl is-active hinemos_agent
+active
+[root@lab-srv2 hinemos-offline]# firewall-cmd --list-ports
+161/udp 24005/udp
+[root@lab-srv2 hinemos-offline]#
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+上記対応後、管理画面を確認するとAGETNが「情報」として表示されていました。
+・lab-srv2 の AGENT-LINUX が「情報」：〇
+
+上記確認後もCPUが「危険」であったため、内容を確認すると使用率が100%となっていました。CPU使用率を確認して問題を解決させるコマンドが分からなかったので「答え」を確認して以下の通り対応しました。
+
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+[root@lab-srv2 hinemos-offline]# top -bn1 -o %CPU | head -12
+top - 15:17:12 up  5:23,  2 users,  load average: 1.00, 1.01, 1.00
+Tasks: 123 total,   2 running, 121 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 94.1 us,  5.9 sy,  0.0 ni,  0.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0
+MiB Mem :   1454.1 total,     61.2 free,    434.3 used,   1104.9 buff/cache
+MiB Swap:   4096.0 total,   4096.0 free,      0.0 used.   1019.8 avail Mem
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+
+  13199 root      20   0    5292   3616   3348 R  93.8   0.2  71:17.25
+      1 root      20   0  109244  16868  11008 S   0.0   1.1   0:01.15
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00
+[root@lab-srv2 hinemos-offline]# systemctl status $(pgrep -f 'while :' | head -1) --no-pager | head -3
+● lab-batch.service - nightly batch (lab)
+     Loaded: loaded (/etc/systemd/system/lab-batch.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-30 14:05:41 UTC; 1h 12min ago
+[root@lab-srv2 hinemos-offline]#
+[root@lab-srv2 hinemos-offline]#
+[root@lab-srv2 hinemos-offline]# sudo systemctl disable --now lab-batch
+Removed "/etc/systemd/system/multi-user.target.wants/lab-batch.service".
+[root@lab-srv2 hinemos-offline]#
+＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+
+上記実施後CPU使用率が38%になり「情報」と表示されることを確認できました。
+・lab-srv2 の CPU-LINUX が「情報」：〇
+
+この状態で・lab-srv2 で logger "ERROR lab test" を実行すると、LOG-LINUX のイベントが出ました。
+・lab-srv2 で logger "ERROR lab test" を実行すると、LOG-LINUX のイベントが出る：〇
+
+以上より、lab-srv1についてはポートが空いていなかったことが原因で、lab-srv2についてはサービスが起動していなかったことと、サーバ側のCPU使用率が多く利用されていたことが原因でした。
+
+
+■メモ5(考えてみる問い）
+・調べる前：
+エージェント監視はエージェント側のホスト名とIPアドレスが一致していることでOK/NG判定しているので、管理画面でノード名をホスト名と異なるものを登録してしまうとAGENTで「危険」と判断されてしまう。そのためリポジトリ[エージェント]では表示されず、CPUやLOGFILEの情報も取得できなくなる。
+
+・調べる前：
+24005/udpを閉じるとマネージャからエージェントへの命令ができなくなるが、エージェントからマネージャへの通信には別のポートを利用するので、エージェント監視とログファイル監視は継続すると思われる。そのため24005が止まっていることに気が付きにくいのと、記載した通り命令ができないのが問題となる。
+
+・調べる前：
+snmpdを止めるとそもそも通信できないのでCPU監視は「不明」となる。Ping監視は経路自体の確認のため通信できなければ「危険」となるが、CPU監視はCPU使用率によって「情報」or「危険」を判定する。経路が止まっているときそもそものCPU使用率の情報自体がないので、「危険」と判定されるのではなく「不明」と判定される。
+
+・調べる前：
+コミュニティ名は合言葉のようなもので、これが一致していないと情報の取得ができないが、publicは一般的なものであるので、変更していないと外部の人間や悪意のある人間にも容易に推測され、情報を取得されてしまうという問題がある。
+
+・調べる前：
+1台1台手動でインストールしたりノード登録したりすると、手間がかかり、漏れも発生するので、スクリプトを利用するか、マネージャから一括で入れる方がよい。（こちらについては後続のハンズオンで実際に経験してみたいです）
+

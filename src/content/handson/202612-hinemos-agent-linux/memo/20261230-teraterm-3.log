@@ -1,0 +1,752 @@
+[labadmin@lab-srv2 ~]$ [labadmin@lab-srv2 ~]$ 
+[labadmin@lab-srv2 ~]$ 
+[labadmin@lab-srv2 ~]$ cd /root/labs/202612-hinemos-agent-linux
+cd /root/labs/202612-hinemos-agent-linux
+
+-bash: cd: /root/labs/202612-hinemos-agent-linux: Permission denied
+[labadmin@lab-srv2 ~]$ 
+[labadmin@lab-srv2 ~]$ ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.42 'sudo tar -C /root -xf -' < /root/hinemos-offline-agent.tar
+ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.30.0.42 'sudo tar -C /root -xf -' < /root/hinemos-offline-agent.tar
+
+-bash: /root/hinemos-offline-agent.tar: Permission denied
+[labadmin@lab-srv2 ~]$ sudo -i
+sudo -i
+
+[root@lab-srv2 ~]# 
+[root@lab-srv2 ~]# 
+[root@lab-srv2 ~]# /root/labs/202612-hinemos-agent-linux: Permission denied
+[labadmin@lab-srv2 ~]$
+[labadmin@lab-s/root/labs/202612-hinemos-agent-linux: Permission denied
+[labadmin@lab-srv2 ~]$
+[labadmin@lab-s
+-bash: /root/labs/202612-hinemos-agent-linux:: No such file or directory
+-bash: [labadmin@lab-srv2: command not found
+-bash: [labadmin@lab-s: command not found
+[root@lab-srv2 ~]# 
+[root@lab-srv2 ~]# 
+[root@lab-srv2 ~]# 
+[root@lab-srv2 ~]# 
+[root@lab-srv2 ~]# cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
+cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
+
+OK
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# rpm -q --qf '%{VERSION}-%{RELEASE}\n' glibc
+rpm -q --qf '%{VERSION}-%{RELEASE}\n' glibc
+
+2.34-272.0.1.el9_8
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# dnf clean all
+dnf clean all
+
+0 files removed
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# DNF="dnf --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
+DNF="dnf --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
+
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# PKGS="java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc)"
+PKGS="java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc)"
+
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# NEED=$(for p in $PKGS; do rpm -q $p >/dev/null || echo $p; done); echo $NEED
+NEED=$(for p in $PKGS; do rpm -q $p >/dev/null || echo $p; done); echo $NEED
+
+java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-2.34-272.0.1.el9_8
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# $DNF --setopt=install_weak_deps=False install $NEED
+$DNF --setopt=install_weak_deps=False install $NEED
+
+Added offline repo from file:///root/hinemos-offline
+offline                 [===               ] ---  B/s |   0  B     --:-- ETAoffline                                       53 MB/s | 487 kB     00:00    
+Dependencies resolved.
+=============================================================================
+ Package                    Arch   Version                     Repo     Size
+=============================================================================
+Installing:
+ glibc-langpack-ja          x86_64 2.34-272.0.1.el9_8          offline 364 k
+ java-1.8.0-openjdk         x86_64 1:1.8.0.514.b01-1.2.0.1.el9 offline 433 k
+ net-snmp                   x86_64 1:5.9.1-22.0.1.el9_9.1      offline 356 k
+ net-snmp-libs              x86_64 1:5.9.1-22.0.1.el9_9.1      offline 817 k
+ net-snmp-utils             x86_64 1:5.9.1-22.0.1.el9_9.1      offline 227 k
+Installing dependencies:
+ alsa-lib                   x86_64 1.2.16.1-1.el9              offline 617 k
+ avahi-libs                 x86_64 0.8-24.el9                  offline  72 k
+ copy-jdk-configs           noarch 4.0-3.el9                   offline  28 k
+ cups-libs                  x86_64 1:2.3.3op2-42.el9_9         offline 264 k
+ fontconfig                 x86_64 2.14.0-2.el9_1              offline 347 k
+ java-1.8.0-openjdk-headless
+                            x86_64 1:1.8.0.514.b01-1.2.0.1.el9 offline  33 M
+ javapackages-filesystem    noarch 6.4.0-1.el9                 offline  10 k
+ libX11                     x86_64 1.8.12-1.el9_9.1            offline 647 k
+ libX11-common              noarch 1.8.12-1.el9_9.1            offline 341 k
+ libXau                     x86_64 1.0.9-8.el9                 offline  36 k
+ libXcomposite              x86_64 0.4.5-7.el9                 offline  29 k
+ libXext                    x86_64 1.3.4-8.el9                 offline  40 k
+ libXi                      x86_64 1.7.10-8.el9_9.3            offline  38 k
+ libXrender                 x86_64 0.9.10-17.el9_9.1           offline  26 k
+ libXtst                    x86_64 1.2.3-16.el9_9.1            offline  19 k
+ libfontenc                 x86_64 1.1.3-17.el9_9.1            offline  34 k
+ libxcb                     x86_64 1.13.1-9.el9                offline 251 k
+ lksctp-tools               x86_64 1.0.19-3.el9_4              offline 110 k
+ lm_sensors-libs            x86_64 3.6.0-10.el9                offline  42 k
+ lua                        x86_64 5.4.4-4.el9                 offline 201 k
+ lua-posix                  x86_64 35.0-8.el9                  offline 174 k
+ mariadb-connector-c        x86_64 3.2.6-2.el9_8               offline 203 k
+ mariadb-connector-c-config noarch 3.2.6-2.el9_8               offline 7.6 k
+ mkfontscale                x86_64 1.2.1-3.el9                 offline  37 k
+ net-snmp-agent-libs        x86_64 1:5.9.1-22.0.1.el9_9.1      offline 697 k
+ nspr                       x86_64 4.39.0-8.el9_8              offline 138 k
+ nss                        x86_64 3.124.0-8.el9_8             offline 738 k
+ nss-softokn                x86_64 3.124.0-8.el9_8             offline 422 k
+ nss-softokn-freebl         x86_64 3.124.0-8.el9_8             offline 397 k
+ nss-sysinit                x86_64 3.124.0-8.el9_8             offline  18 k
+ nss-util                   x86_64 3.124.0-8.el9_8             offline  89 k
+ perl-AutoLoader            noarch 5.74-484.el9_8              offline  20 k
+ perl-B                     x86_64 1.80-484.el9_8              offline 195 k
+ perl-Carp                  noarch 1.50-460.el9                offline  34 k
+ perl-Class-Struct          noarch 0.66-484.el9_8              offline  21 k
+ perl-Data-Dumper           x86_64 2.174-462.el9               offline  60 k
+ perl-Digest                noarch 1.19-4.el9                  offline  35 k
+ perl-Digest-MD5            x86_64 2.58-4.el9                  offline  41 k
+ perl-Encode                x86_64 4:3.08-462.el9              offline 1.8 M
+ perl-Errno                 x86_64 1.30-484.el9_8              offline  13 k
+ perl-Exporter              noarch 5.74-461.el9                offline  37 k
+ perl-Fcntl                 x86_64 1.13-484.el9_8              offline  19 k
+ perl-File-Basename         noarch 2.85-484.el9_8              offline  16 k
+ perl-File-Copy             noarch 2.34-484.el9_8              offline  19 k
+ perl-File-Path             noarch 2.18-4.el9                  offline  36 k
+ perl-File-Temp             noarch 1:0.231.100-4.el9           offline  67 k
+ perl-File-stat             noarch 1.09-484.el9_8              offline  16 k
+ perl-FileHandle            noarch 2.03-484.el9_8              offline  14 k
+ perl-Getopt-Long           noarch 1:2.52-4.el9                offline  71 k
+ perl-Getopt-Std            noarch 1.12-484.el9_8              offline  14 k
+ perl-HTTP-Tiny             noarch 0.076-462.el9               offline  63 k
+ perl-IO                    x86_64 1.43-484.el9_8              offline 109 k
+ perl-IO-Socket-IP          noarch 0.41-5.el9                  offline  49 k
+ perl-IO-Socket-SSL         noarch 2.073-2.el9                 offline 234 k
+ perl-IPC-Open3             noarch 1.21-484.el9_8              offline  26 k
+ perl-MIME-Base64           x86_64 3.16-4.el9                  offline  38 k
+ perl-Mozilla-CA            noarch 20200520-6.el9              offline  13 k
+ perl-Net-SSLeay            x86_64 1.94-4.el9                  offline 501 k
+ perl-POSIX                 x86_64 1.94-484.el9_8              offline  99 k
+ perl-PathTools             x86_64 3.78-461.el9                offline 108 k
+ perl-Pod-Escapes           noarch 1:1.07-460.el9              offline  21 k
+ perl-Pod-Perldoc           noarch 3.28.01-461.el9             offline 116 k
+ perl-Pod-Simple            noarch 1:3.42-4.el9                offline 272 k
+ perl-Pod-Usage             noarch 4:2.01-4.el9                offline  48 k
+ perl-Scalar-List-Utils     x86_64 4:1.56-462.el9              offline  81 k
+ perl-SelectSaver           noarch 1.02-484.el9_8              offline  10 k
+ perl-Socket                x86_64 4:2.031-4.el9               offline  62 k
+ perl-Storable              x86_64 1:3.21-460.el9              offline 100 k
+ perl-Symbol                noarch 1.08-484.el9_8              offline  13 k
+ perl-Term-ANSIColor        noarch 5.01-461.el9                offline  54 k
+ perl-Term-Cap              noarch 1.17-460.el9                offline  27 k
+ perl-Term-ReadLine         noarch 1.17-484.el9_8              offline  18 k
+ perl-Text-ParseWords       noarch 3.30-460.el9                offline  17 k
+ perl-Text-Tabs+Wrap        noarch 2013.0523-460.el9           offline  29 k
+ perl-Time-Local            noarch 2:1.300-7.el9               offline  41 k
+ perl-URI                   noarch 5.09-4.el9_9                offline 179 k
+ perl-Unicode-Normalize     x86_64 1.27-461.el9                offline  96 k
+ perl-base                  noarch 2.27-484.el9_8              offline  15 k
+ perl-constant              noarch 1.33-461.el9                offline  28 k
+ perl-if                    noarch 0.60.800-484.el9_8          offline  13 k
+ perl-interpreter           x86_64 4:5.32.1-484.el9_8          offline  76 k
+ perl-libnet                noarch 3.13-4.el9                  offline 157 k
+ perl-libs                  x86_64 4:5.32.1-484.el9_8          offline 2.6 M
+ perl-mro                   x86_64 1.23-484.el9_8              offline  27 k
+ perl-overload              noarch 1.31-484.el9_8              offline  44 k
+ perl-overloading           noarch 0.02-484.el9_8              offline  11 k
+ perl-parent                noarch 1:0.238-460.el9             offline  15 k
+ perl-podlators             noarch 1:4.14-460.el9              offline 135 k
+ perl-subs                  noarch 1.03-484.el9_8              offline  10 k
+ perl-vars                  noarch 1.05-484.el9_8              offline  12 k
+ ttmkfdir                   x86_64 3.0.9-65.el9                offline  53 k
+ tzdata-java                noarch 2026f-1.el9_9               offline 513 k
+ xml-common                 noarch 0.6.3-58.el9                offline  43 k
+ xorg-x11-fonts-Type1       noarch 7.5-33.el9                  offline 526 k
+
+Transaction Summary
+=============================================================================
+Install  99 Packages
+
+Total size: 50 M
+Installed size: 165 M
+Is this ok [y/N]: 
+Is this ok [y/N]: 
+Operation aborted.
+[root@lab-srv2 hinemos-offline]# $DNF --setopt=install_weak_deps=False install $NEED
+$DNF --setopt=install_weak_deps=False install $NEED
+
+Added offline repo from file:///root/hinemos-offline
+offline                 [===               ] ---  B/s |   0  B     --:-- ETAoffline                                      3.0 MB/s | 3.0 kB     00:00    
+Dependencies resolved.
+=============================================================================
+ Package                    Arch   Version                     Repo     Size
+=============================================================================
+Installing:
+ glibc-langpack-ja          x86_64 2.34-272.0.1.el9_8          offline 364 k
+ java-1.8.0-openjdk         x86_64 1:1.8.0.514.b01-1.2.0.1.el9 offline 433 k
+ net-snmp                   x86_64 1:5.9.1-22.0.1.el9_9.1      offline 356 k
+ net-snmp-libs              x86_64 1:5.9.1-22.0.1.el9_9.1      offline 817 k
+ net-snmp-utils             x86_64 1:5.9.1-22.0.1.el9_9.1      offline 227 k
+Installing dependencies:
+ alsa-lib                   x86_64 1.2.16.1-1.el9              offline 617 k
+ avahi-libs                 x86_64 0.8-24.el9                  offline  72 k
+ copy-jdk-configs           noarch 4.0-3.el9                   offline  28 k
+ cups-libs                  x86_64 1:2.3.3op2-42.el9_9         offline 264 k
+ fontconfig                 x86_64 2.14.0-2.el9_1              offline 347 k
+ java-1.8.0-openjdk-headless
+                            x86_64 1:1.8.0.514.b01-1.2.0.1.el9 offline  33 M
+ javapackages-filesystem    noarch 6.4.0-1.el9                 offline  10 k
+ libX11                     x86_64 1.8.12-1.el9_9.1            offline 647 k
+ libX11-common              noarch 1.8.12-1.el9_9.1            offline 341 k
+ libXau                     x86_64 1.0.9-8.el9                 offline  36 k
+ libXcomposite              x86_64 0.4.5-7.el9                 offline  29 k
+ libXext                    x86_64 1.3.4-8.el9                 offline  40 k
+ libXi                      x86_64 1.7.10-8.el9_9.3            offline  38 k
+ libXrender                 x86_64 0.9.10-17.el9_9.1           offline  26 k
+ libXtst                    x86_64 1.2.3-16.el9_9.1            offline  19 k
+ libfontenc                 x86_64 1.1.3-17.el9_9.1            offline  34 k
+ libxcb                     x86_64 1.13.1-9.el9                offline 251 k
+ lksctp-tools               x86_64 1.0.19-3.el9_4              offline 110 k
+ lm_sensors-libs            x86_64 3.6.0-10.el9                offline  42 k
+ lua                        x86_64 5.4.4-4.el9                 offline 201 k
+ lua-posix                  x86_64 35.0-8.el9                  offline 174 k
+ mariadb-connector-c        x86_64 3.2.6-2.el9_8               offline 203 k
+ mariadb-connector-c-config noarch 3.2.6-2.el9_8               offline 7.6 k
+ mkfontscale                x86_64 1.2.1-3.el9                 offline  37 k
+ net-snmp-agent-libs        x86_64 1:5.9.1-22.0.1.el9_9.1      offline 697 k
+ nspr                       x86_64 4.39.0-8.el9_8              offline 138 k
+ nss                        x86_64 3.124.0-8.el9_8             offline 738 k
+ nss-softokn                x86_64 3.124.0-8.el9_8             offline 422 k
+ nss-softokn-freebl         x86_64 3.124.0-8.el9_8             offline 397 k
+ nss-sysinit                x86_64 3.124.0-8.el9_8             offline  18 k
+ nss-util                   x86_64 3.124.0-8.el9_8             offline  89 k
+ perl-AutoLoader            noarch 5.74-484.el9_8              offline  20 k
+ perl-B                     x86_64 1.80-484.el9_8              offline 195 k
+ perl-Carp                  noarch 1.50-460.el9                offline  34 k
+ perl-Class-Struct          noarch 0.66-484.el9_8              offline  21 k
+ perl-Data-Dumper           x86_64 2.174-462.el9               offline  60 k
+ perl-Digest                noarch 1.19-4.el9                  offline  35 k
+ perl-Digest-MD5            x86_64 2.58-4.el9                  offline  41 k
+ perl-Encode                x86_64 4:3.08-462.el9              offline 1.8 M
+ perl-Errno                 x86_64 1.30-484.el9_8              offline  13 k
+ perl-Exporter              noarch 5.74-461.el9                offline  37 k
+ perl-Fcntl                 x86_64 1.13-484.el9_8              offline  19 k
+ perl-File-Basename         noarch 2.85-484.el9_8              offline  16 k
+ perl-File-Copy             noarch 2.34-484.el9_8              offline  19 k
+ perl-File-Path             noarch 2.18-4.el9                  offline  36 k
+ perl-File-Temp             noarch 1:0.231.100-4.el9           offline  67 k
+ perl-File-stat             noarch 1.09-484.el9_8              offline  16 k
+ perl-FileHandle            noarch 2.03-484.el9_8              offline  14 k
+ perl-Getopt-Long           noarch 1:2.52-4.el9                offline  71 k
+ perl-Getopt-Std            noarch 1.12-484.el9_8              offline  14 k
+ perl-HTTP-Tiny             noarch 0.076-462.el9               offline  63 k
+ perl-IO                    x86_64 1.43-484.el9_8              offline 109 k
+ perl-IO-Socket-IP          noarch 0.41-5.el9                  offline  49 k
+ perl-IO-Socket-SSL         noarch 2.073-2.el9                 offline 234 k
+ perl-IPC-Open3             noarch 1.21-484.el9_8              offline  26 k
+ perl-MIME-Base64           x86_64 3.16-4.el9                  offline  38 k
+ perl-Mozilla-CA            noarch 20200520-6.el9              offline  13 k
+ perl-Net-SSLeay            x86_64 1.94-4.el9                  offline 501 k
+ perl-POSIX                 x86_64 1.94-484.el9_8              offline  99 k
+ perl-PathTools             x86_64 3.78-461.el9                offline 108 k
+ perl-Pod-Escapes           noarch 1:1.07-460.el9              offline  21 k
+ perl-Pod-Perldoc           noarch 3.28.01-461.el9             offline 116 k
+ perl-Pod-Simple            noarch 1:3.42-4.el9                offline 272 k
+ perl-Pod-Usage             noarch 4:2.01-4.el9                offline  48 k
+ perl-Scalar-List-Utils     x86_64 4:1.56-462.el9              offline  81 k
+ perl-SelectSaver           noarch 1.02-484.el9_8              offline  10 k
+ perl-Socket                x86_64 4:2.031-4.el9               offline  62 k
+ perl-Storable              x86_64 1:3.21-460.el9              offline 100 k
+ perl-Symbol                noarch 1.08-484.el9_8              offline  13 k
+ perl-Term-ANSIColor        noarch 5.01-461.el9                offline  54 k
+ perl-Term-Cap              noarch 1.17-460.el9                offline  27 k
+ perl-Term-ReadLine         noarch 1.17-484.el9_8              offline  18 k
+ perl-Text-ParseWords       noarch 3.30-460.el9                offline  17 k
+ perl-Text-Tabs+Wrap        noarch 2013.0523-460.el9           offline  29 k
+ perl-Time-Local            noarch 2:1.300-7.el9               offline  41 k
+ perl-URI                   noarch 5.09-4.el9_9                offline 179 k
+ perl-Unicode-Normalize     x86_64 1.27-461.el9                offline  96 k
+ perl-base                  noarch 2.27-484.el9_8              offline  15 k
+ perl-constant              noarch 1.33-461.el9                offline  28 k
+ perl-if                    noarch 0.60.800-484.el9_8          offline  13 k
+ perl-interpreter           x86_64 4:5.32.1-484.el9_8          offline  76 k
+ perl-libnet                noarch 3.13-4.el9                  offline 157 k
+ perl-libs                  x86_64 4:5.32.1-484.el9_8          offline 2.6 M
+ perl-mro                   x86_64 1.23-484.el9_8              offline  27 k
+ perl-overload              noarch 1.31-484.el9_8              offline  44 k
+ perl-overloading           noarch 0.02-484.el9_8              offline  11 k
+ perl-parent                noarch 1:0.238-460.el9             offline  15 k
+ perl-podlators             noarch 1:4.14-460.el9              offline 135 k
+ perl-subs                  noarch 1.03-484.el9_8              offline  10 k
+ perl-vars                  noarch 1.05-484.el9_8              offline  12 k
+ ttmkfdir                   x86_64 3.0.9-65.el9                offline  53 k
+ tzdata-java                noarch 2026f-1.el9_9               offline 513 k
+ xml-common                 noarch 0.6.3-58.el9                offline  43 k
+ xorg-x11-fonts-Type1       noarch 7.5-33.el9                  offline 526 k
+
+Transaction Summary
+=============================================================================
+Install  99 Packages
+
+Total size: 50 M
+Installed size: 165 M
+Is this ok [y/N]: y
+Downloading Packages:
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Running scriptlet: copy-jdk-configs-4.0-3.el9.noarch                   1/1 
+  Running scriptlet: java-1.8.0-openjdk-headless-1:1.8.0.514.b01-1.2.0   1/1 
+  Preparing        :  [                                                ] 1/1  Preparing        :  [=                                               ] 1/1  Preparing        :  [==                                              ] 1/1  Preparing        :  [===                                             ] 1/1  Preparing        :  [====                                            ] 1/1  Preparing        :  [=====                                           ] 1/1  Preparing        :  [======                                          ] 1/1  Preparing        :  [=======                                         ] 1/1  Preparing        :  [========                                        ] 1/1  Preparing        :  [=========                                       ] 1/1  Preparing        :  [==========                                      ] 1/1  Preparing        :  [===========                                     ] 1/1  Preparing        :  [============                                    ] 1/1  Preparing        :  [=============                                   ] 1/1  Preparing        :  [==============                                  ] 1/1  Preparing        :  [===============                                 ] 1/1  Preparing        :  [================                                ] 1/1  Preparing        :  [=================                               ] 1/1  Preparing        :  [==================                              ] 1/1  Preparing        :  [===================                             ] 1/1  Preparing        :  [====================                            ] 1/1  Preparing        :  [=====================                           ] 1/1  Preparing        :  [======================                          ] 1/1  Preparing        :  [=======================                         ] 1/1  Preparing        :  [========================                        ] 1/1  Preparing        :  [=========================                       ] 1/1  Preparing        :  [==========================                      ] 1/1  Preparing        :  [===========================                     ] 1/1  Preparing        :  [============================                    ] 1/1  Preparing        :  [=============================                   ] 1/1  Preparing        :  [==============================                  ] 1/1  Preparing        :  [===============================                 ] 1/1  Preparing        :  [================================                ] 1/1  Preparing        :  [=================================               ] 1/1  Preparing        :  [==================================              ] 1/1  Preparing        :  [===================================             ] 1/1  Preparing        :  [====================================            ] 1/1  Preparing        :  [=====================================           ] 1/1  Preparing        :  [======================================          ] 1/1  Preparing        :  [=======================================         ] 1/1  Preparing        :  [========================================        ] 1/1  Preparing        :  [=========================================       ] 1/1  Preparing        :  [==========================================      ] 1/1  Preparing        :  [===========================================     ] 1/1  Preparing        :  [============================================    ] 1/1  Preparing        :  [=============================================   ] 1/1  Preparing        :  [==============================================  ] 1/1  Preparing        :  [=============================================== ] 1/1  Preparing        :                                                     1/1 
+  Installing       : nspr-4.39.0-8.el9_8.x86 [                       ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [==                     ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [====                   ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [======                 ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [=========              ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [===========            ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [==============         ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [================       ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [==================     ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [====================   ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [=====================  ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86 [====================== ]  1/99  Installing       : nspr-4.39.0-8.el9_8.x86_64                         1/99 
+  Installing       : nss-util-3.124.0-8.el9_ [                       ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [==                     ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [======                 ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [=========              ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [============           ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [===============        ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [==================     ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [=====================  ]  2/99  Installing       : nss-util-3.124.0-8.el9_ [====================== ]  2/99  Installing       : nss-util-3.124.0-8.el9_8.x86_64                    2/99 
+  Installing       : net-snmp-libs-1:5.9.1-2 [                       ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [=                      ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [==                     ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [===                    ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [====                   ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [=====                  ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [======                 ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [=======                ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [========               ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [=========              ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [==========             ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [===========            ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [============           ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [=============          ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [==============         ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [===============        ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [================       ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [=================      ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [==================     ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [===================    ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [====================   ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [=====================  ]  3/99  Installing       : net-snmp-libs-1:5.9.1-2 [====================== ]  3/99  Installing       : net-snmp-libs-1:5.9.1-22.0.1.el9_9.1.x86_64        3/99 
+  Installing       : nss-softokn-freebl-3.12 [                       ]  4/99  Installing       : nss-softokn-freebl-3.12 [=                      ]  4/99  Installing       : nss-softokn-freebl-3.12 [==                     ]  4/99  Installing       : nss-softokn-freebl-3.12 [===                    ]  4/99  Installing       : nss-softokn-freebl-3.12 [====                   ]  4/99  Installing       : nss-softokn-freebl-3.12 [=====                  ]  4/99  Installing       : nss-softokn-freebl-3.12 [======                 ]  4/99  Installing       : nss-softokn-freebl-3.12 [=======                ]  4/99  Installing       : nss-softokn-freebl-3.12 [========               ]  4/99  Installing       : nss-softokn-freebl-3.12 [=========              ]  4/99  Installing       : nss-softokn-freebl-3.12 [==========             ]  4/99  Installing       : nss-softokn-freebl-3.12 [===========            ]  4/99  Installing       : nss-softokn-freebl-3.12 [============           ]  4/99  Installing       : nss-softokn-freebl-3.12 [=============          ]  4/99  Installing       : nss-softokn-freebl-3.12 [==============         ]  4/99  Installing       : nss-softokn-freebl-3.12 [===============        ]  4/99  Installing       : nss-softokn-freebl-3.12 [================       ]  4/99  Installing       : nss-softokn-freebl-3.12 [=================      ]  4/99  Installing       : nss-softokn-freebl-3.12 [==================     ]  4/99  Installing       : nss-softokn-freebl-3.12 [===================    ]  4/99  Installing       : nss-softokn-freebl-3.12 [====================   ]  4/99  Installing       : nss-softokn-freebl-3.12 [=====================  ]  4/99  Installing       : nss-softokn-freebl-3.12 [====================== ]  4/99  Installing       : nss-softokn-freebl-3.124.0-8.el9_8.x86_64          4/99 
+  Installing       : nss-softokn-3.124.0-8.e [                       ]  5/99  Installing       : nss-softokn-3.124.0-8.e [=                      ]  5/99  Installing       : nss-softokn-3.124.0-8.e [==                     ]  5/99  Installing       : nss-softokn-3.124.0-8.e [===                    ]  5/99  Installing       : nss-softokn-3.124.0-8.e [====                   ]  5/99  Installing       : nss-softokn-3.124.0-8.e [=====                  ]  5/99  Installing       : nss-softokn-3.124.0-8.e [======                 ]  5/99  Installing       : nss-softokn-3.124.0-8.e [=======                ]  5/99  Installing       : nss-softokn-3.124.0-8.e [========               ]  5/99  Installing       : nss-softokn-3.124.0-8.e [=========              ]  5/99  Installing       : nss-softokn-3.124.0-8.e [==========             ]  5/99  Installing       : nss-softokn-3.124.0-8.e [===========            ]  5/99  Installing       : nss-softokn-3.124.0-8.e [============           ]  5/99  Installing       : nss-softokn-3.124.0-8.e [=============          ]  5/99  Installing       : nss-softokn-3.124.0-8.e [==============         ]  5/99  Installing       : nss-softokn-3.124.0-8.e [===============        ]  5/99  Installing       : nss-softokn-3.124.0-8.e [================       ]  5/99  Installing       : nss-softokn-3.124.0-8.e [=================      ]  5/99  Installing       : nss-softokn-3.124.0-8.e [==================     ]  5/99  Installing       : nss-softokn-3.124.0-8.e [===================    ]  5/99  Installing       : nss-softokn-3.124.0-8.e [====================   ]  5/99  Installing       : nss-softokn-3.124.0-8.e [=====================  ]  5/99  Installing       : nss-softokn-3.124.0-8.e [====================== ]  5/99  Installing       : nss-softokn-3.124.0-8.el9_8.x86_64                 5/99 
+  Installing       : nss-3.124.0-8.el9_8.x86 [                       ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [=                      ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [==                     ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [===                    ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [====                   ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [=====                  ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [======                 ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [=======                ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [========               ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [=========              ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [==========             ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [===========            ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [============           ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [=============          ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [==============         ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [===============        ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [================       ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [=================      ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [==================     ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [===================    ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [====================   ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [=====================  ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86 [====================== ]  6/99  Installing       : nss-3.124.0-8.el9_8.x86_64                         6/99 
+  Running scriptlet: nss-3.124.0-8.el9_8.x86_64                         6/99 
+  Installing       : nss-sysinit-3.124.0-8.e [                       ]  7/99  Installing       : nss-sysinit-3.124.0-8.e [==                     ]  7/99  Installing       : nss-sysinit-3.124.0-8.e [=====================  ]  7/99  Installing       : nss-sysinit-3.124.0-8.e [====================== ]  7/99  Installing       : nss-sysinit-3.124.0-8.el9_8.x86_64                 7/99 
+  Installing       : perl-Digest-1.19-4.el9. [                       ]  8/99  Installing       : perl-Digest-1.19-4.el9. [==                     ]  8/99  Installing       : perl-Digest-1.19-4.el9. [========               ]  8/99  Installing       : perl-Digest-1.19-4.el9. [===========            ]  8/99  Installing       : perl-Digest-1.19-4.el9. [============           ]  8/99  Installing       : perl-Digest-1.19-4.el9. [=============          ]  8/99  Installing       : perl-Digest-1.19-4.el9. [====================   ]  8/99  Installing       : perl-Digest-1.19-4.el9. [=====================  ]  8/99  Installing       : perl-Digest-1.19-4.el9. [====================== ]  8/99  Installing       : perl-Digest-1.19-4.el9.noarch                      8/99 
+  Installing       : perl-Digest-MD5-2.58-4. [                       ]  9/99  Installing       : perl-Digest-MD5-2.58-4. [====                   ]  9/99  Installing       : perl-Digest-MD5-2.58-4. [=============          ]  9/99  Installing       : perl-Digest-MD5-2.58-4. [====================   ]  9/99  Installing       : perl-Digest-MD5-2.58-4. [====================== ]  9/99  Installing       : perl-Digest-MD5-2.58-4.el9.x86_64                  9/99 
+  Installing       : perl-B-1.80-484.el9_8.x [                       ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [=                      ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [==                     ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [===                    ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [====                   ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [=====                  ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [======                 ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [========               ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [=========              ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [==========             ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [===========            ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [=============          ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [==============         ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [================       ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [=================      ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [===================    ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [====================   ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [=====================  ] 10/99  Installing       : perl-B-1.80-484.el9_8.x [====================== ] 10/99  Installing       : perl-B-1.80-484.el9_8.x86_64                      10/99 
+  Installing       : perl-FileHandle-2.03-48 [                       ] 11/99  Installing       : perl-FileHandle-2.03-48 [========               ] 11/99  Installing       : perl-FileHandle-2.03-48 [====================== ] 11/99  Installing       : perl-FileHandle-2.03-484.el9_8.noarch             11/99 
+  Installing       : perl-Unicode-Normalize- [                       ] 12/99  Installing       : perl-Unicode-Normalize- [=                      ] 12/99  Installing       : perl-Unicode-Normalize- [==                     ] 12/99  Installing       : perl-Unicode-Normalize- [===                    ] 12/99  Installing       : perl-Unicode-Normalize- [=====                  ] 12/99  Installing       : perl-Unicode-Normalize- [======                 ] 12/99  Installing       : perl-Unicode-Normalize- [=======                ] 12/99  Installing       : perl-Unicode-Normalize- [========               ] 12/99  Installing       : perl-Unicode-Normalize- [=========              ] 12/99  Installing       : perl-Unicode-Normalize- [==========             ] 12/99  Installing       : perl-Unicode-Normalize- [===========            ] 12/99  Installing       : perl-Unicode-Normalize- [=============          ] 12/99  Installing       : perl-Unicode-Normalize- [==============         ] 12/99  Installing       : perl-Unicode-Normalize- [===============        ] 12/99  Installing       : perl-Unicode-Normalize- [================       ] 12/99  Installing       : perl-Unicode-Normalize- [=================      ] 12/99  Installing       : perl-Unicode-Normalize- [==================     ] 12/99  Installing       : perl-Unicode-Normalize- [====================   ] 12/99  Installing       : perl-Unicode-Normalize- [=====================  ] 12/99  Installing       : perl-Unicode-Normalize- [====================== ] 12/99  Installing       : perl-Unicode-Normalize-1.27-461.el9.x86_64        12/99 
+  Installing       : perl-Data-Dumper-2.174- [                       ] 13/99  Installing       : perl-Data-Dumper-2.174- [======                 ] 13/99  Installing       : perl-Data-Dumper-2.174- [=========              ] 13/99  Installing       : perl-Data-Dumper-2.174- [================       ] 13/99  Installing       : perl-Data-Dumper-2.174- [==================     ] 13/99  Installing       : perl-Data-Dumper-2.174- [====================   ] 13/99  Installing       : perl-Data-Dumper-2.174- [====================== ] 13/99  Installing       : perl-Data-Dumper-2.174-462.el9.x86_64             13/99 
+  Installing       : perl-libnet-3.13-4.el9. [                       ] 14/99  Installing       : perl-libnet-3.13-4.el9. [=                      ] 14/99  Installing       : perl-libnet-3.13-4.el9. [==                     ] 14/99  Installing       : perl-libnet-3.13-4.el9. [===                    ] 14/99  Installing       : perl-libnet-3.13-4.el9. [====                   ] 14/99  Installing       : perl-libnet-3.13-4.el9. [=====                  ] 14/99  Installing       : perl-libnet-3.13-4.el9. [======                 ] 14/99  Installing       : perl-libnet-3.13-4.el9. [========               ] 14/99  Installing       : perl-libnet-3.13-4.el9. [=========              ] 14/99  Installing       : perl-libnet-3.13-4.el9. [============           ] 14/99  Installing       : perl-libnet-3.13-4.el9. [==============         ] 14/99  Installing       : perl-libnet-3.13-4.el9. [=================      ] 14/99  Installing       : perl-libnet-3.13-4.el9. [===================    ] 14/99  Installing       : perl-libnet-3.13-4.el9. [=====================  ] 14/99  Installing       : perl-libnet-3.13-4.el9. [====================== ] 14/99  Installing       : perl-libnet-3.13-4.el9.noarch                     14/99 
+  Installing       : perl-base-2.27-484.el9_ [                       ] 15/99  Installing       : perl-base-2.27-484.el9_ [====                   ] 15/99  Installing       : perl-base-2.27-484.el9_ [====================== ] 15/99  Installing       : perl-base-2.27-484.el9_8.noarch                   15/99 
+  Installing       : perl-URI-5.09-4.el9_9.n [                       ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [==                     ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [===                    ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [=====                  ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [======                 ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [=======                ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [========               ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [===========            ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [============           ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [=============          ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [==============         ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [===============        ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [================       ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [=================      ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [==================     ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [===================    ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [====================   ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [=====================  ] 16/99  Installing       : perl-URI-5.09-4.el9_9.n [====================== ] 16/99  Installing       : perl-URI-5.09-4.el9_9.noarch                      16/99 
+  Installing       : perl-AutoLoader-5.74-48 [                       ] 17/99  Installing       : perl-AutoLoader-5.74-48 [======                 ] 17/99  Installing       : perl-AutoLoader-5.74-48 [====================== ] 17/99  Installing       : perl-AutoLoader-5.74-484.el9_8.noarch             17/99 
+  Installing       : perl-Mozilla-CA-2020052 [                       ] 18/99  Installing       : perl-Mozilla-CA-2020052 [=====                  ] 18/99  Installing       : perl-Mozilla-CA-2020052 [==========             ] 18/99  Installing       : perl-Mozilla-CA-2020052 [=================      ] 18/99  Installing       : perl-Mozilla-CA-2020052 [====================== ] 18/99  Installing       : perl-Mozilla-CA-20200520-6.el9.noarch             18/99 
+  Installing       : perl-if-0.60.800-484.el [                       ] 19/99  Installing       : perl-if-0.60.800-484.el [==========             ] 19/99  Installing       : perl-if-0.60.800-484.el [====================== ] 19/99  Installing       : perl-if-0.60.800-484.el9_8.noarch                 19/99 
+  Installing       : perl-IO-Socket-IP-0.41- [                       ] 20/99  Installing       : perl-IO-Socket-IP-0.41- [==                     ] 20/99  Installing       : perl-IO-Socket-IP-0.41- [======                 ] 20/99  Installing       : perl-IO-Socket-IP-0.41- [=======                ] 20/99  Installing       : perl-IO-Socket-IP-0.41- [===========            ] 20/99  Installing       : perl-IO-Socket-IP-0.41- [=============          ] 20/99  Installing       : perl-IO-Socket-IP-0.41- [=====================  ] 20/99  Installing       : perl-IO-Socket-IP-0.41- [====================== ] 20/99  Installing       : perl-IO-Socket-IP-0.41-5.el9.noarch               20/99 
+  Installing       : perl-Time-Local-2:1.300 [                       ] 21/99  Installing       : perl-Time-Local-2:1.300 [=                      ] 21/99  Installing       : perl-Time-Local-2:1.300 [==                     ] 21/99  Installing       : perl-Time-Local-2:1.300 [=====                  ] 21/99  Installing       : perl-Time-Local-2:1.300 [=========              ] 21/99  Installing       : perl-Time-Local-2:1.300 [===============        ] 21/99  Installing       : perl-Time-Local-2:1.300 [=================      ] 21/99  Installing       : perl-Time-Local-2:1.300 [====================== ] 21/99  Installing       : perl-Time-Local-2:1.300-7.el9.noarch              21/99 
+  Installing       : perl-File-Path-2.18-4.e [                       ] 22/99  Installing       : perl-File-Path-2.18-4.e [===                    ] 22/99  Installing       : perl-File-Path-2.18-4.e [====                   ] 22/99  Installing       : perl-File-Path-2.18-4.e [=======                ] 22/99  Installing       : perl-File-Path-2.18-4.e [===================    ] 22/99  Installing       : perl-File-Path-2.18-4.e [====================== ] 22/99  Installing       : perl-File-Path-2.18-4.el9.noarch                  22/99 
+  Installing       : perl-Pod-Escapes-1:1.07 [                       ] 23/99  Installing       : perl-Pod-Escapes-1:1.07 [=                      ] 23/99  Installing       : perl-Pod-Escapes-1:1.07 [===                    ] 23/99  Installing       : perl-Pod-Escapes-1:1.07 [=======                ] 23/99  Installing       : perl-Pod-Escapes-1:1.07 [====================== ] 23/99  Installing       : perl-Pod-Escapes-1:1.07-460.el9.noarch            23/99 
+  Installing       : perl-Text-Tabs+Wrap-201 [                       ] 24/99  Installing       : perl-Text-Tabs+Wrap-201 [====                   ] 24/99  Installing       : perl-Text-Tabs+Wrap-201 [=======                ] 24/99  Installing       : perl-Text-Tabs+Wrap-201 [==========             ] 24/99  Installing       : perl-Text-Tabs+Wrap-201 [==============         ] 24/99  Installing       : perl-Text-Tabs+Wrap-201 [====================== ] 24/99  Installing       : perl-Text-Tabs+Wrap-2013.0523-460.el9.noarch      24/99 
+  Installing       : perl-IO-Socket-SSL-2.07 [                       ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [=                      ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [==                     ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [===                    ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [====                   ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [=====                  ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [======                 ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [=======                ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [========               ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [=========              ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [==========             ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [===========            ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [============           ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [==============         ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [===============        ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [================       ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [=================      ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [===================    ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [====================   ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [=====================  ] 25/99  Installing       : perl-IO-Socket-SSL-2.07 [====================== ] 25/99  Installing       : perl-IO-Socket-SSL-2.073-2.el9.noarch             25/99 
+  Installing       : perl-Net-SSLeay-1.94-4. [                       ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [=                      ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [==                     ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [===                    ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [====                   ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [=====                  ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [======                 ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [=======                ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [========               ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [=========              ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [==========             ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [===========            ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [============           ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [=============          ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [==============         ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [===============        ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [================       ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [=================      ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [==================     ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [===================    ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [====================   ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [=====================  ] 26/99  Installing       : perl-Net-SSLeay-1.94-4. [====================== ] 26/99  Installing       : perl-Net-SSLeay-1.94-4.el9.x86_64                 26/99 
+  Installing       : perl-Class-Struct-0.66- [                       ] 27/99  Installing       : perl-Class-Struct-0.66- [=====                  ] 27/99  Installing       : perl-Class-Struct-0.66- [====================== ] 27/99  Installing       : perl-Class-Struct-0.66-484.el9_8.noarch           27/99 
+  Installing       : perl-POSIX-1.94-484.el9 [                       ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [=                      ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [=====                  ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [========               ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [=========              ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [============           ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [===============        ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [===================    ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [====================   ] 28/99  Installing       : perl-POSIX-1.94-484.el9 [====================== ] 28/99  Installing       : perl-POSIX-1.94-484.el9_8.x86_64                  28/99 
+  Installing       : perl-Term-ANSIColor-5.0 [                       ] 29/99  Installing       : perl-Term-ANSIColor-5.0 [==                     ] 29/99  Installing       : perl-Term-ANSIColor-5.0 [====                   ] 29/99  Installing       : perl-Term-ANSIColor-5.0 [======                 ] 29/99  Installing       : perl-Term-ANSIColor-5.0 [=======                ] 29/99  Installing       : perl-Term-ANSIColor-5.0 [==========             ] 29/99  Installing       : perl-Term-ANSIColor-5.0 [=================      ] 29/99  Installing       : perl-Term-ANSIColor-5.0 [====================== ] 29/99  Installing       : perl-Term-ANSIColor-5.01-461.el9.noarch           29/99 
+  Installing       : perl-IPC-Open3-1.21-484 [                       ] 30/99  Installing       : perl-IPC-Open3-1.21-484 [==                     ] 30/99  Installing       : perl-IPC-Open3-1.21-484 [======                 ] 30/99  Installing       : perl-IPC-Open3-1.21-484 [==========             ] 30/99  Installing       : perl-IPC-Open3-1.21-484 [====================== ] 30/99  Installing       : perl-IPC-Open3-1.21-484.el9_8.noarch              30/99 
+  Installing       : perl-subs-1.03-484.el9_ [                       ] 31/99  Installing       : perl-subs-1.03-484.el9_ [===============        ] 31/99  Installing       : perl-subs-1.03-484.el9_ [====================== ] 31/99  Installing       : perl-subs-1.03-484.el9_8.noarch                   31/99 
+  Installing       : perl-File-Temp-1:0.231. [                       ] 32/99  Installing       : perl-File-Temp-1:0.231. [=                      ] 32/99  Installing       : perl-File-Temp-1:0.231. [==                     ] 32/99  Installing       : perl-File-Temp-1:0.231. [====                   ] 32/99  Installing       : perl-File-Temp-1:0.231. [======                 ] 32/99  Installing       : perl-File-Temp-1:0.231. [===========            ] 32/99  Installing       : perl-File-Temp-1:0.231. [===============        ] 32/99  Installing       : perl-File-Temp-1:0.231. [====================   ] 32/99  Installing       : perl-File-Temp-1:0.231. [====================== ] 32/99  Installing       : perl-File-Temp-1:0.231.100-4.el9.noarch           32/99 
+  Installing       : perl-Term-Cap-1.17-460. [                       ] 33/99  Installing       : perl-Term-Cap-1.17-460. [==                     ] 33/99  Installing       : perl-Term-Cap-1.17-460. [====                   ] 33/99  Installing       : perl-Term-Cap-1.17-460. [========               ] 33/99  Installing       : perl-Term-Cap-1.17-460. [====================== ] 33/99  Installing       : perl-Term-Cap-1.17-460.el9.noarch                 33/99 
+  Installing       : perl-Pod-Simple-1:3.42- [                       ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [=                      ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [==                     ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [===                    ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [====                   ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [=====                  ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [======                 ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [=======                ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [========               ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [==========             ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [===========            ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [============           ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [=============          ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [==============         ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [===============        ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [================       ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [=================      ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [==================     ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [===================    ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [====================   ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [=====================  ] 34/99  Installing       : perl-Pod-Simple-1:3.42- [====================== ] 34/99  Installing       : perl-Pod-Simple-1:3.42-4.el9.noarch               34/99 
+  Installing       : perl-HTTP-Tiny-0.076-46 [                       ] 35/99  Installing       : perl-HTTP-Tiny-0.076-46 [==                     ] 35/99  Installing       : perl-HTTP-Tiny-0.076-46 [======                 ] 35/99  Installing       : perl-HTTP-Tiny-0.076-46 [=========              ] 35/99  Installing       : perl-HTTP-Tiny-0.076-46 [===========            ] 35/99  Installing       : perl-HTTP-Tiny-0.076-46 [===============        ] 35/99  Installing       : perl-HTTP-Tiny-0.076-46 [====================   ] 35/99  Installing       : perl-HTTP-Tiny-0.076-46 [====================== ] 35/99  Installing       : perl-HTTP-Tiny-0.076-462.el9.noarch               35/99 
+  Installing       : perl-Socket-4:2.031-4.e [                       ] 36/99  Installing       : perl-Socket-4:2.031-4.e [=====                  ] 36/99  Installing       : perl-Socket-4:2.031-4.e [======                 ] 36/99  Installing       : perl-Socket-4:2.031-4.e [============           ] 36/99  Installing       : perl-Socket-4:2.031-4.e [===============        ] 36/99  Installing       : perl-Socket-4:2.031-4.e [=================      ] 36/99  Installing       : perl-Socket-4:2.031-4.e [==================     ] 36/99  Installing       : perl-Socket-4:2.031-4.e [====================   ] 36/99  Installing       : perl-Socket-4:2.031-4.e [=====================  ] 36/99  Installing       : perl-Socket-4:2.031-4.e [====================== ] 36/99  Installing       : perl-Socket-4:2.031-4.el9.x86_64                  36/99 
+  Installing       : perl-SelectSaver-1.02-4 [                       ] 37/99  Installing       : perl-SelectSaver-1.02-4 [==============         ] 37/99  Installing       : perl-SelectSaver-1.02-4 [====================== ] 37/99  Installing       : perl-SelectSaver-1.02-484.el9_8.noarch            37/99 
+  Installing       : perl-Symbol-1.08-484.el [                       ] 38/99  Installing       : perl-Symbol-1.08-484.el [========               ] 38/99  Installing       : perl-Symbol-1.08-484.el [====================== ] 38/99  Installing       : perl-Symbol-1.08-484.el9_8.noarch                 38/99 
+  Installing       : perl-File-stat-1.09-484 [                       ] 39/99  Installing       : perl-File-stat-1.09-484 [=====                  ] 39/99  Installing       : perl-File-stat-1.09-484 [======                 ] 39/99  Installing       : perl-File-stat-1.09-484 [====================== ] 39/99  Installing       : perl-File-stat-1.09-484.el9_8.noarch              39/99 
+  Installing       : perl-podlators-1:4.14-4 [                       ] 40/99  Installing       : perl-podlators-1:4.14-4 [=                      ] 40/99  Installing       : perl-podlators-1:4.14-4 [====                   ] 40/99  Installing       : perl-podlators-1:4.14-4 [=====                  ] 40/99  Installing       : perl-podlators-1:4.14-4 [======                 ] 40/99  Installing       : perl-podlators-1:4.14-4 [=======                ] 40/99  Installing       : perl-podlators-1:4.14-4 [========               ] 40/99  Installing       : perl-podlators-1:4.14-4 [=========              ] 40/99  Installing       : perl-podlators-1:4.14-4 [==========             ] 40/99  Installing       : perl-podlators-1:4.14-4 [===========            ] 40/99  Installing       : perl-podlators-1:4.14-4 [==============         ] 40/99  Installing       : perl-podlators-1:4.14-4 [================       ] 40/99  Installing       : perl-podlators-1:4.14-4 [=================      ] 40/99  Installing       : perl-podlators-1:4.14-4 [==================     ] 40/99  Installing       : perl-podlators-1:4.14-4 [====================   ] 40/99  Installing       : perl-podlators-1:4.14-4 [=====================  ] 40/99  Installing       : perl-podlators-1:4.14-4 [====================== ] 40/99  Installing       : perl-podlators-1:4.14-460.el9.noarch              40/99 
+  Installing       : perl-Pod-Perldoc-3.28.0 [                       ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [==                     ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [===                    ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [====                   ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [=====                  ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [======                 ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [===========            ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [===============        ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [================       ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [=================      ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [===================    ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [====================   ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [=====================  ] 41/99  Installing       : perl-Pod-Perldoc-3.28.0 [====================== ] 41/99  Installing       : perl-Pod-Perldoc-3.28.01-461.el9.noarch           41/99 
+  Installing       : perl-Fcntl-1.13-484.el9 [                       ] 42/99  Installing       : perl-Fcntl-1.13-484.el9 [===                    ] 42/99  Installing       : perl-Fcntl-1.13-484.el9 [====================   ] 42/99  Installing       : perl-Fcntl-1.13-484.el9 [====================== ] 42/99  Installing       : perl-Fcntl-1.13-484.el9_8.x86_64                  42/99 
+  Installing       : perl-Text-ParseWords-3. [                       ] 43/99  Installing       : perl-Text-ParseWords-3. [=                      ] 43/99  Installing       : perl-Text-ParseWords-3. [====                   ] 43/99  Installing       : perl-Text-ParseWords-3. [========               ] 43/99  Installing       : perl-Text-ParseWords-3. [=========              ] 43/99  Installing       : perl-Text-ParseWords-3. [====================== ] 43/99  Installing       : perl-Text-ParseWords-3.30-460.el9.noarch          43/99 
+  Installing       : perl-mro-1.23-484.el9_8 [                       ] 44/99  Installing       : perl-mro-1.23-484.el9_8 [==============         ] 44/99  Installing       : perl-mro-1.23-484.el9_8 [===================    ] 44/99  Installing       : perl-mro-1.23-484.el9_8 [====================== ] 44/99  Installing       : perl-mro-1.23-484.el9_8.x86_64                    44/99 
+  Installing       : perl-IO-1.43-484.el9_8. [                       ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [=                      ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [===                    ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [====                   ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [=====                  ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [=======                ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [==========             ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [============           ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [=============          ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [=================      ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [==================     ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [===================    ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [====================   ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [=====================  ] 45/99  Installing       : perl-IO-1.43-484.el9_8. [====================== ] 45/99  Installing       : perl-IO-1.43-484.el9_8.x86_64                     45/99 
+  Installing       : perl-overloading-0.02-4 [                       ] 46/99  Installing       : perl-overloading-0.02-4 [=======                ] 46/99  Installing       : perl-overloading-0.02-4 [========               ] 46/99  Installing       : perl-overloading-0.02-4 [===============        ] 46/99  Installing       : perl-overloading-0.02-4 [====================== ] 46/99  Installing       : perl-overloading-0.02-484.el9_8.noarch            46/99 
+  Installing       : perl-Pod-Usage-4:2.01-4 [                       ] 47/99  Installing       : perl-Pod-Usage-4:2.01-4 [==                     ] 47/99  Installing       : perl-Pod-Usage-4:2.01-4 [=======                ] 47/99  Installing       : perl-Pod-Usage-4:2.01-4 [============           ] 47/99  Installing       : perl-Pod-Usage-4:2.01-4 [==============         ] 47/99  Installing       : perl-Pod-Usage-4:2.01-4 [====================== ] 47/99  Installing       : perl-Pod-Usage-4:2.01-4.el9.noarch                47/99 
+  Installing       : perl-Errno-1.30-484.el9 [                       ] 48/99  Installing       : perl-Errno-1.30-484.el9 [================       ] 48/99  Installing       : perl-Errno-1.30-484.el9 [====================== ] 48/99  Installing       : perl-Errno-1.30-484.el9_8.x86_64                  48/99 
+  Installing       : perl-File-Basename-2.85 [                       ] 49/99  Installing       : perl-File-Basename-2.85 [======                 ] 49/99  Installing       : perl-File-Basename-2.85 [====================== ] 49/99  Installing       : perl-File-Basename-2.85-484.el9_8.noarch          49/99 
+  Installing       : perl-Getopt-Std-1.12-48 [                       ] 50/99  Installing       : perl-Getopt-Std-1.12-48 [======                 ] 50/99  Installing       : perl-Getopt-Std-1.12-48 [====================== ] 50/99  Installing       : perl-Getopt-Std-1.12-484.el9_8.noarch             50/99 
+  Installing       : perl-MIME-Base64-3.16-4 [                       ] 51/99  Installing       : perl-MIME-Base64-3.16-4 [==                     ] 51/99  Installing       : perl-MIME-Base64-3.16-4 [====                   ] 51/99  Installing       : perl-MIME-Base64-3.16-4 [=============          ] 51/99  Installing       : perl-MIME-Base64-3.16-4 [=================      ] 51/99  Installing       : perl-MIME-Base64-3.16-4 [====================   ] 51/99  Installing       : perl-MIME-Base64-3.16-4 [=====================  ] 51/99  Installing       : perl-MIME-Base64-3.16-4 [====================== ] 51/99  Installing       : perl-MIME-Base64-3.16-4.el9.x86_64                51/99 
+  Installing       : perl-Scalar-List-Utils- [                       ] 52/99  Installing       : perl-Scalar-List-Utils- [====                   ] 52/99  Installing       : perl-Scalar-List-Utils- [======                 ] 52/99  Installing       : perl-Scalar-List-Utils- [============           ] 52/99  Installing       : perl-Scalar-List-Utils- [================       ] 52/99  Installing       : perl-Scalar-List-Utils- [===================    ] 52/99  Installing       : perl-Scalar-List-Utils- [====================   ] 52/99  Installing       : perl-Scalar-List-Utils- [=====================  ] 52/99  Installing       : perl-Scalar-List-Utils- [====================== ] 52/99  Installing       : perl-Scalar-List-Utils-4:1.56-462.el9.x86_64      52/99 
+  Installing       : perl-constant-1.33-461. [                       ] 53/99  Installing       : perl-constant-1.33-461. [====                   ] 53/99  Installing       : perl-constant-1.33-461. [=====                  ] 53/99  Installing       : perl-constant-1.33-461. [======                 ] 53/99  Installing       : perl-constant-1.33-461. [==========             ] 53/99  Installing       : perl-constant-1.33-461. [====================== ] 53/99  Installing       : perl-constant-1.33-461.el9.noarch                 53/99 
+  Installing       : perl-Storable-1:3.21-46 [                       ] 54/99  Installing       : perl-Storable-1:3.21-46 [===                    ] 54/99  Installing       : perl-Storable-1:3.21-46 [====                   ] 54/99  Installing       : perl-Storable-1:3.21-46 [=====                  ] 54/99  Installing       : perl-Storable-1:3.21-46 [========               ] 54/99  Installing       : perl-Storable-1:3.21-46 [===========            ] 54/99  Installing       : perl-Storable-1:3.21-46 [==============         ] 54/99  Installing       : perl-Storable-1:3.21-46 [================       ] 54/99  Installing       : perl-Storable-1:3.21-46 [===================    ] 54/99  Installing       : perl-Storable-1:3.21-46 [====================   ] 54/99  Installing       : perl-Storable-1:3.21-46 [=====================  ] 54/99  Installing       : perl-Storable-1:3.21-46 [====================== ] 54/99  Installing       : perl-Storable-1:3.21-460.el9.x86_64               54/99 
+  Installing       : perl-overload-1.31-484. [                       ] 55/99  Installing       : perl-overload-1.31-484. [=====                  ] 55/99  Installing       : perl-overload-1.31-484. [================       ] 55/99  Installing       : perl-overload-1.31-484. [====================== ] 55/99  Installing       : perl-overload-1.31-484.el9_8.noarch               55/99 
+  Installing       : perl-parent-1:0.238-460 [                       ] 56/99  Installing       : perl-parent-1:0.238-460 [===========            ] 56/99  Installing       : perl-parent-1:0.238-460 [================       ] 56/99  Installing       : perl-parent-1:0.238-460 [====================== ] 56/99  Installing       : perl-parent-1:0.238-460.el9.noarch                56/99 
+  Installing       : perl-vars-1.05-484.el9_ [                       ] 57/99  Installing       : perl-vars-1.05-484.el9_ [===========            ] 57/99  Installing       : perl-vars-1.05-484.el9_ [====================== ] 57/99  Installing       : perl-vars-1.05-484.el9_8.noarch                   57/99 
+  Installing       : perl-Getopt-Long-1:2.52 [                       ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [===                    ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [====                   ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [=====                  ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [======                 ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [========               ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [==============         ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [===================    ] 58/99  Installing       : perl-Getopt-Long-1:2.52 [====================== ] 58/99  Installing       : perl-Getopt-Long-1:2.52-4.el9.noarch              58/99 
+  Installing       : perl-Carp-1.50-460.el9. [                       ] 59/99  Installing       : perl-Carp-1.50-460.el9. [==                     ] 59/99  Installing       : perl-Carp-1.50-460.el9. [=====                  ] 59/99  Installing       : perl-Carp-1.50-460.el9. [====================   ] 59/99  Installing       : perl-Carp-1.50-460.el9. [====================== ] 59/99  Installing       : perl-Carp-1.50-460.el9.noarch                     59/99 
+  Installing       : perl-Exporter-5.74-461. [                       ] 60/99  Installing       : perl-Exporter-5.74-461. [=                      ] 60/99  Installing       : perl-Exporter-5.74-461. [========               ] 60/99  Installing       : perl-Exporter-5.74-461. [===========            ] 60/99  Installing       : perl-Exporter-5.74-461. [============           ] 60/99  Installing       : perl-Exporter-5.74-461. [====================   ] 60/99  Installing       : perl-Exporter-5.74-461. [====================== ] 60/99  Installing       : perl-Exporter-5.74-461.el9.noarch                 60/99 
+  Installing       : perl-PathTools-3.78-461 [                       ] 61/99  Installing       : perl-PathTools-3.78-461 [==                     ] 61/99  Installing       : perl-PathTools-3.78-461 [===                    ] 61/99  Installing       : perl-PathTools-3.78-461 [====                   ] 61/99  Installing       : perl-PathTools-3.78-461 [=====                  ] 61/99  Installing       : perl-PathTools-3.78-461 [=======                ] 61/99  Installing       : perl-PathTools-3.78-461 [========               ] 61/99  Installing       : perl-PathTools-3.78-461 [==========             ] 61/99  Installing       : perl-PathTools-3.78-461 [===========            ] 61/99  Installing       : perl-PathTools-3.78-461 [============           ] 61/99  Installing       : perl-PathTools-3.78-461 [==============         ] 61/99  Installing       : perl-PathTools-3.78-461 [==================     ] 61/99  Installing       : perl-PathTools-3.78-461 [===================    ] 61/99  Installing       : perl-PathTools-3.78-461 [====================   ] 61/99  Installing       : perl-PathTools-3.78-461 [=====================  ] 61/99  Installing       : perl-PathTools-3.78-461 [====================== ] 61/99  Installing       : perl-PathTools-3.78-461.el9.x86_64                61/99 
+  Installing       : perl-Encode-4:3.08-462. [                       ] 62/99  Installing       : perl-Encode-4:3.08-462. [=                      ] 62/99  Installing       : perl-Encode-4:3.08-462. [==                     ] 62/99  Installing       : perl-Encode-4:3.08-462. [===                    ] 62/99  Installing       : perl-Encode-4:3.08-462. [====                   ] 62/99  Installing       : perl-Encode-4:3.08-462. [=====                  ] 62/99  Installing       : perl-Encode-4:3.08-462. [======                 ] 62/99  Installing       : perl-Encode-4:3.08-462. [=======                ] 62/99  Installing       : perl-Encode-4:3.08-462. [========               ] 62/99  Installing       : perl-Encode-4:3.08-462. [=========              ] 62/99  Installing       : perl-Encode-4:3.08-462. [==========             ] 62/99  Installing       : perl-Encode-4:3.08-462. [===========            ] 62/99  Installing       : perl-Encode-4:3.08-462. [============           ] 62/99  Installing       : perl-Encode-4:3.08-462. [=============          ] 62/99  Installing       : perl-Encode-4:3.08-462. [==============         ] 62/99  Installing       : perl-Encode-4:3.08-462. [===============        ] 62/99  Installing       : perl-Encode-4:3.08-462. [================       ] 62/99  Installing       : perl-Encode-4:3.08-462. [=================      ] 62/99  Installing       : perl-Encode-4:3.08-462. [==================     ] 62/99  Installing       : perl-Encode-4:3.08-462. [===================    ] 62/99  Installing       : perl-Encode-4:3.08-462. [====================   ] 62/99  Installing       : perl-Encode-4:3.08-462. [=====================  ] 62/99  Installing       : perl-Encode-4:3.08-462. [====================== ] 62/99  Installing       : perl-Encode-4:3.08-462.el9.x86_64                 62/99 
+  Installing       : perl-libs-4:5.32.1-484. [                       ] 63/99  Installing       : perl-libs-4:5.32.1-484. [=                      ] 63/99  Installing       : perl-libs-4:5.32.1-484. [==                     ] 63/99  Installing       : perl-libs-4:5.32.1-484. [===                    ] 63/99  Installing       : perl-libs-4:5.32.1-484. [====                   ] 63/99  Installing       : perl-libs-4:5.32.1-484. [=====                  ] 63/99  Installing       : perl-libs-4:5.32.1-484. [======                 ] 63/99  Installing       : perl-libs-4:5.32.1-484. [=======                ] 63/99  Installing       : perl-libs-4:5.32.1-484. [========               ] 63/99  Installing       : perl-libs-4:5.32.1-484. [=========              ] 63/99  Installing       : perl-libs-4:5.32.1-484. [==========             ] 63/99  Installing       : perl-libs-4:5.32.1-484. [===========            ] 63/99  Installing       : perl-libs-4:5.32.1-484. [============           ] 63/99  Installing       : perl-libs-4:5.32.1-484. [=============          ] 63/99  Installing       : perl-libs-4:5.32.1-484. [==============         ] 63/99  Installing       : perl-libs-4:5.32.1-484. [===============        ] 63/99  Installing       : perl-libs-4:5.32.1-484. [================       ] 63/99  Installing       : perl-libs-4:5.32.1-484. [=================      ] 63/99  Installing       : perl-libs-4:5.32.1-484. [==================     ] 63/99  Installing       : perl-libs-4:5.32.1-484. [===================    ] 63/99  Installing       : perl-libs-4:5.32.1-484. [====================   ] 63/99  Installing       : perl-libs-4:5.32.1-484. [=====================  ] 63/99  Installing       : perl-libs-4:5.32.1-484. [====================== ] 63/99  Installing       : perl-libs-4:5.32.1-484.el9_8.x86_64               63/99 
+  Installing       : perl-interpreter-4:5.32 [                       ] 64/99  Installing       : perl-interpreter-4:5.32 [=                      ] 64/99  Installing       : perl-interpreter-4:5.32 [=====                  ] 64/99  Installing       : perl-interpreter-4:5.32 [======                 ] 64/99  Installing       : perl-interpreter-4:5.32 [=========              ] 64/99  Installing       : perl-interpreter-4:5.32 [===============        ] 64/99  Installing       : perl-interpreter-4:5.32 [===================    ] 64/99  Installing       : perl-interpreter-4:5.32 [====================   ] 64/99  Installing       : perl-interpreter-4:5.32 [====================== ] 64/99  Installing       : perl-interpreter-4:5.32.1-484.el9_8.x86_64        64/99 
+  Installing       : perl-File-Copy-2.34-484 [                       ] 65/99  Installing       : perl-File-Copy-2.34-484 [=====                  ] 65/99  Installing       : perl-File-Copy-2.34-484 [====================== ] 65/99  Installing       : perl-File-Copy-2.34-484.el9_8.noarch              65/99 
+  Installing       : perl-Term-ReadLine-1.17 [                       ] 66/99  Installing       : perl-Term-ReadLine-1.17 [=====                  ] 66/99  Installing       : perl-Term-ReadLine-1.17 [====================== ] 66/99  Installing       : perl-Term-ReadLine-1.17-484.el9_8.noarch          66/99 
+  Running scriptlet: xml-common-0.6.3-58.el9.noarch                    67/99 
+  Installing       : xml-common-0.6.3-58.el9 [                       ] 67/99  Installing       : xml-common-0.6.3-58.el9 [=========              ] 67/99  Installing       : xml-common-0.6.3-58.el9 [==========             ] 67/99  Installing       : xml-common-0.6.3-58.el9 [===========            ] 67/99  Installing       : xml-common-0.6.3-58.el9 [===============        ] 67/99  Installing       : xml-common-0.6.3-58.el9 [=================      ] 67/99  Installing       : xml-common-0.6.3-58.el9 [====================   ] 67/99  Installing       : xml-common-0.6.3-58.el9 [====================== ] 67/99  Installing       : xml-common-0.6.3-58.el9.noarch                    67/99 
+  Installing       : fontconfig-2.14.0-2.el9 [                       ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [=                      ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [==                     ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [===                    ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [====                   ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [=====                  ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [======                 ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [=======                ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [========               ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [=========              ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [==========             ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [===========            ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [============           ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [=============          ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [==============         ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [===============        ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [================       ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [=================      ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [==================     ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [===================    ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [====================   ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [=====================  ] 68/99  Installing       : fontconfig-2.14.0-2.el9 [====================== ] 68/99  Installing       : fontconfig-2.14.0-2.el9_1.x86_64                  68/99 
+  Running scriptlet: fontconfig-2.14.0-2.el9_1.x86_64                  68/99 
+  Installing       : tzdata-java-2026f-1.el9 [                       ] 69/99  Installing       : tzdata-java-2026f-1.el9 [=                      ] 69/99  Installing       : tzdata-java-2026f-1.el9 [===                    ] 69/99  Installing       : tzdata-java-2026f-1.el9 [=====                  ] 69/99  Installing       : tzdata-java-2026f-1.el9 [======                 ] 69/99  Installing       : tzdata-java-2026f-1.el9 [=======                ] 69/99  Installing       : tzdata-java-2026f-1.el9 [========               ] 69/99  Installing       : tzdata-java-2026f-1.el9 [=========              ] 69/99  Installing       : tzdata-java-2026f-1.el9 [==========             ] 69/99  Installing       : tzdata-java-2026f-1.el9 [===========            ] 69/99  Installing       : tzdata-java-2026f-1.el9 [============           ] 69/99  Installing       : tzdata-java-2026f-1.el9 [=============          ] 69/99  Installing       : tzdata-java-2026f-1.el9 [==============         ] 69/99  Installing       : tzdata-java-2026f-1.el9 [===============        ] 69/99  Installing       : tzdata-java-2026f-1.el9 [================       ] 69/99  Installing       : tzdata-java-2026f-1.el9 [=================      ] 69/99  Installing       : tzdata-java-2026f-1.el9 [==================     ] 69/99  Installing       : tzdata-java-2026f-1.el9 [===================    ] 69/99  Installing       : tzdata-java-2026f-1.el9 [====================   ] 69/99  Installing       : tzdata-java-2026f-1.el9 [=====================  ] 69/99  Installing       : tzdata-java-2026f-1.el9 [====================== ] 69/99  Installing       : tzdata-java-2026f-1.el9_9.noarch                  69/99 
+  Installing       : ttmkfdir-3.0.9-65.el9.x [                       ] 70/99  Installing       : ttmkfdir-3.0.9-65.el9.x [======                 ] 70/99  Installing       : ttmkfdir-3.0.9-65.el9.x [============           ] 70/99  Installing       : ttmkfdir-3.0.9-65.el9.x [==================     ] 70/99  Installing       : ttmkfdir-3.0.9-65.el9.x [=====================  ] 70/99  Installing       : ttmkfdir-3.0.9-65.el9.x [====================== ] 70/99  Installing       : ttmkfdir-3.0.9-65.el9.x86_64                      70/99 
+  Installing       : mariadb-connector-c-con [                       ] 71/99  Installing       : mariadb-connector-c-con [=======                ] 71/99  Installing       : mariadb-connector-c-con [==========             ] 71/99  Installing       : mariadb-connector-c-con [====================   ] 71/99  Installing       : mariadb-connector-c-config-3.2.6-2.el9_8.noarch   71/99 
+  Installing       : mariadb-connector-c-3.2 [                       ] 72/99  Installing       : mariadb-connector-c-3.2 [=                      ] 72/99  Installing       : mariadb-connector-c-3.2 [==                     ] 72/99  Installing       : mariadb-connector-c-3.2 [====                   ] 72/99  Installing       : mariadb-connector-c-3.2 [=====                  ] 72/99  Installing       : mariadb-connector-c-3.2 [======                 ] 72/99  Installing       : mariadb-connector-c-3.2 [========               ] 72/99  Installing       : mariadb-connector-c-3.2 [=========              ] 72/99  Installing       : mariadb-connector-c-3.2 [===========            ] 72/99  Installing       : mariadb-connector-c-3.2 [============           ] 72/99  Installing       : mariadb-connector-c-3.2 [=============          ] 72/99  Installing       : mariadb-connector-c-3.2 [==============         ] 72/99  Installing       : mariadb-connector-c-3.2 [===============        ] 72/99  Installing       : mariadb-connector-c-3.2 [=================      ] 72/99  Installing       : mariadb-connector-c-3.2 [==================     ] 72/99  Installing       : mariadb-connector-c-3.2 [===================    ] 72/99  Installing       : mariadb-connector-c-3.2 [====================   ] 72/99  Installing       : mariadb-connector-c-3.2 [=====================  ] 72/99  Installing       : mariadb-connector-c-3.2 [====================== ] 72/99  Installing       : mariadb-connector-c-3.2.6-2.el9_8.x86_64          72/99 
+  Installing       : lua-posix-35.0-8.el9.x8 [                       ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [=                      ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [==                     ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [===                    ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [====                   ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [=====                  ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [======                 ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [=======                ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [========               ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [=========              ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [==========             ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [===========            ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [============           ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [=============          ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [==============         ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [===============        ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [================       ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [=================      ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [==================     ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [===================    ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [====================   ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [=====================  ] 73/99  Installing       : lua-posix-35.0-8.el9.x8 [====================== ] 73/99  Installing       : lua-posix-35.0-8.el9.x86_64                       73/99 
+  Installing       : lua-5.4.4-4.el9.x86_64 [                        ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [==                      ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [===                     ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [====                    ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [======                  ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [=======                 ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [========                ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [=========               ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [==========              ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [===========             ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [============            ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [==============          ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [===============         ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [================        ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [==================      ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [===================     ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [====================    ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [=====================   ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64 [======================= ] 74/99  Installing       : lua-5.4.4-4.el9.x86_64                            74/99 
+  Installing       : copy-jdk-configs-4.0-3. [                       ] 75/99  Installing       : copy-jdk-configs-4.0-3. [==============         ] 75/99  Installing       : copy-jdk-configs-4.0-3. [=====================  ] 75/99  Installing       : copy-jdk-configs-4.0-3. [====================== ] 75/99  Installing       : copy-jdk-configs-4.0-3.el9.noarch                 75/99 
+  Installing       : lm_sensors-libs-3.6.0-1 [                       ] 76/99  Installing       : lm_sensors-libs-3.6.0-1 [========               ] 76/99  Installing       : lm_sensors-libs-3.6.0-1 [================       ] 76/99  Installing       : lm_sensors-libs-3.6.0-1 [====================== ] 76/99  Installing       : lm_sensors-libs-3.6.0-10.el9.x86_64               76/99 
+  Installing       : net-snmp-agent-libs-1:5 [                       ] 77/99  Installing       : net-snmp-agent-libs-1:5 [=                      ] 77/99  Installing       : net-snmp-agent-libs-1:5 [==                     ] 77/99  Installing       : net-snmp-agent-libs-1:5 [===                    ] 77/99  Installing       : net-snmp-agent-libs-1:5 [====                   ] 77/99  Installing       : net-snmp-agent-libs-1:5 [=====                  ] 77/99  Installing       : net-snmp-agent-libs-1:5 [======                 ] 77/99  Installing       : net-snmp-agent-libs-1:5 [=======                ] 77/99  Installing       : net-snmp-agent-libs-1:5 [========               ] 77/99  Installing       : net-snmp-agent-libs-1:5 [=========              ] 77/99  Installing       : net-snmp-agent-libs-1:5 [==========             ] 77/99  Installing       : net-snmp-agent-libs-1:5 [===========            ] 77/99  Installing       : net-snmp-agent-libs-1:5 [============           ] 77/99  Installing       : net-snmp-agent-libs-1:5 [=============          ] 77/99  Installing       : net-snmp-agent-libs-1:5 [==============         ] 77/99  Installing       : net-snmp-agent-libs-1:5 [===============        ] 77/99  Installing       : net-snmp-agent-libs-1:5 [================       ] 77/99  Installing       : net-snmp-agent-libs-1:5 [=================      ] 77/99  Installing       : net-snmp-agent-libs-1:5 [==================     ] 77/99  Installing       : net-snmp-agent-libs-1:5 [===================    ] 77/99  Installing       : net-snmp-agent-libs-1:5 [====================   ] 77/99  Installing       : net-snmp-agent-libs-1:5 [=====================  ] 77/99  Installing       : net-snmp-agent-libs-1:5 [====================== ] 77/99  Installing       : net-snmp-agent-libs-1:5.9.1-22.0.1.el9_9.1.x86_   77/99 
+  Installing       : lksctp-tools-1.0.19-3.e [                       ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [=                      ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [===                    ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [====                   ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [=======                ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [==========             ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [============           ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [=============          ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [===============        ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [=================      ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [====================   ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [=====================  ] 78/99  Installing       : lksctp-tools-1.0.19-3.e [====================== ] 78/99  Installing       : lksctp-tools-1.0.19-3.el9_4.x86_64                78/99 
+  Installing       : libfontenc-1.1.3-17.el9 [                       ] 79/99  Installing       : libfontenc-1.1.3-17.el9 [===========            ] 79/99  Installing       : libfontenc-1.1.3-17.el9 [============           ] 79/99  Installing       : libfontenc-1.1.3-17.el9 [=============          ] 79/99  Installing       : libfontenc-1.1.3-17.el9 [====================== ] 79/99  Installing       : libfontenc-1.1.3-17.el9_9.1.x86_64                79/99 
+  Installing       : mkfontscale-1.2.1-3.el9 [                       ] 80/99  Installing       : mkfontscale-1.2.1-3.el9 [=============          ] 80/99  Installing       : mkfontscale-1.2.1-3.el9 [==================     ] 80/99  Installing       : mkfontscale-1.2.1-3.el9 [===================    ] 80/99  Installing       : mkfontscale-1.2.1-3.el9 [====================   ] 80/99  Installing       : mkfontscale-1.2.1-3.el9 [====================== ] 80/99  Installing       : mkfontscale-1.2.1-3.el9.x86_64                    80/99 
+  Installing       : xorg-x11-fonts-Type1-7. [                       ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [=                      ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [==                     ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [===                    ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [====                   ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [=====                  ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [======                 ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [=======                ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [========               ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [=========              ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [==========             ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [===========            ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [============           ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [=============          ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [==============         ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [===============        ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [================       ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [=================      ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [==================     ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [===================    ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [====================   ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [=====================  ] 81/99  Installing       : xorg-x11-fonts-Type1-7. [====================== ] 81/99  Installing       : xorg-x11-fonts-Type1-7.5-33.el9.noarch            81/99 
+  Running scriptlet: xorg-x11-fonts-Type1-7.5-33.el9.noarch            81/99 
+  Installing       : libXau-1.0.9-8.el9.x86_ [                       ] 82/99  Installing       : libXau-1.0.9-8.el9.x86_ [=======                ] 82/99  Installing       : libXau-1.0.9-8.el9.x86_ [===================    ] 82/99  Installing       : libXau-1.0.9-8.el9.x86_ [====================== ] 82/99  Installing       : libXau-1.0.9-8.el9.x86_64                         82/99 
+  Installing       : libxcb-1.13.1-9.el9.x86 [                       ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [=                      ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [==                     ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [===                    ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [====                   ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [=====                  ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [======                 ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [=======                ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [========               ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [=========              ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [==========             ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [===========            ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [============           ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [=============          ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [==============         ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [===============        ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [================       ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [=================      ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [==================     ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [===================    ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [====================   ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [=====================  ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86 [====================== ] 83/99  Installing       : libxcb-1.13.1-9.el9.x86_64                        83/99 
+  Installing       : libX11-common-1.8.12-1. [                       ] 84/99  Installing       : libX11-common-1.8.12-1. [=                      ] 84/99  Installing       : libX11-common-1.8.12-1. [==                     ] 84/99  Installing       : libX11-common-1.8.12-1. [===                    ] 84/99  Installing       : libX11-common-1.8.12-1. [====                   ] 84/99  Installing       : libX11-common-1.8.12-1. [=====                  ] 84/99  Installing       : libX11-common-1.8.12-1. [======                 ] 84/99  Installing       : libX11-common-1.8.12-1. [=======                ] 84/99  Installing       : libX11-common-1.8.12-1. [========               ] 84/99  Installing       : libX11-common-1.8.12-1. [=========              ] 84/99  Installing       : libX11-common-1.8.12-1. [==========             ] 84/99  Installing       : libX11-common-1.8.12-1. [===========            ] 84/99  Installing       : libX11-common-1.8.12-1. [============           ] 84/99  Installing       : libX11-common-1.8.12-1. [=============          ] 84/99  Installing       : libX11-common-1.8.12-1. [==============         ] 84/99  Installing       : libX11-common-1.8.12-1. [===============        ] 84/99  Installing       : libX11-common-1.8.12-1. [================       ] 84/99  Installing       : libX11-common-1.8.12-1. [=================      ] 84/99  Installing       : libX11-common-1.8.12-1. [==================     ] 84/99  Installing       : libX11-common-1.8.12-1. [===================    ] 84/99  Installing       : libX11-common-1.8.12-1. [====================   ] 84/99  Installing       : libX11-common-1.8.12-1. [=====================  ] 84/99  Installing       : libX11-common-1.8.12-1. [====================== ] 84/99  Installing       : libX11-common-1.8.12-1.el9_9.1.noarch             84/99 
+  Installing       : libX11-1.8.12-1.el9_9.1 [                       ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [=                      ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [==                     ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [===                    ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [====                   ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [=====                  ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [======                 ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [=======                ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [========               ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [=========              ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [==========             ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [===========            ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [============           ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [=============          ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [==============         ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [===============        ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [================       ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [=================      ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [==================     ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [===================    ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [====================   ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [=====================  ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1 [====================== ] 85/99  Installing       : libX11-1.8.12-1.el9_9.1.x86_64                    85/99 
+  Installing       : libXext-1.3.4-8.el9.x86 [                       ] 86/99  Installing       : libXext-1.3.4-8.el9.x86 [=======                ] 86/99  Installing       : libXext-1.3.4-8.el9.x86 [===============        ] 86/99  Installing       : libXext-1.3.4-8.el9.x86 [====================   ] 86/99  Installing       : libXext-1.3.4-8.el9.x86 [====================== ] 86/99  Installing       : libXext-1.3.4-8.el9.x86_64                        86/99 
+  Installing       : libXi-1.7.10-8.el9_9.3. [                       ] 87/99  Installing       : libXi-1.7.10-8.el9_9.3. [=========              ] 87/99  Installing       : libXi-1.7.10-8.el9_9.3. [===================    ] 87/99  Installing       : libXi-1.7.10-8.el9_9.3. [=====================  ] 87/99  Installing       : libXi-1.7.10-8.el9_9.3. [====================== ] 87/99  Installing       : libXi-1.7.10-8.el9_9.3.x86_64                     87/99 
+  Installing       : libXtst-1.2.3-16.el9_9. [                       ] 88/99  Installing       : libXtst-1.2.3-16.el9_9. [===================    ] 88/99  Installing       : libXtst-1.2.3-16.el9_9. [====================== ] 88/99  Installing       : libXtst-1.2.3-16.el9_9.1.x86_64                   88/99 
+  Installing       : libXcomposite-0.4.5-7.e [                       ] 89/99  Installing       : libXcomposite-0.4.5-7.e [========               ] 89/99  Installing       : libXcomposite-0.4.5-7.e [=========              ] 89/99  Installing       : libXcomposite-0.4.5-7.e [====================== ] 89/99  Installing       : libXcomposite-0.4.5-7.el9.x86_64                  89/99 
+  Installing       : libXrender-0.9.10-17.el [                       ] 90/99  Installing       : libXrender-0.9.10-17.el [==============         ] 90/99  Installing       : libXrender-0.9.10-17.el [=====================  ] 90/99  Installing       : libXrender-0.9.10-17.el [====================== ] 90/99  Installing       : libXrender-0.9.10-17.el9_9.1.x86_64               90/99 
+  Installing       : javapackages-filesystem [                       ] 91/99  Installing       : javapackages-filesystem [=                      ] 91/99  Installing       : javapackages-filesystem [==                     ] 91/99  Installing       : javapackages-filesystem [===                    ] 91/99  Installing       : javapackages-filesystem [====                   ] 91/99  Installing       : javapackages-filesystem [=====                  ] 91/99  Installing       : javapackages-filesystem [======                 ] 91/99  Installing       : javapackages-filesystem [=======                ] 91/99  Installing       : javapackages-filesystem [================       ] 91/99  Installing       : javapackages-filesystem [=================      ] 91/99  Installing       : javapackages-filesystem [==================     ] 91/99  Installing       : javapackages-filesystem [===================    ] 91/99  Installing       : javapackages-filesystem [====================   ] 91/99  Installing       : javapackages-filesystem [=====================  ] 91/99  Installing       : javapackages-filesystem [====================== ] 91/99  Installing       : javapackages-filesystem-6.4.0-1.el9.noarch        91/99 
+  Installing       : avahi-libs-0.8-24.el9.x [                       ] 92/99  Installing       : avahi-libs-0.8-24.el9.x [====                   ] 92/99  Installing       : avahi-libs-0.8-24.el9.x [========               ] 92/99  Installing       : avahi-libs-0.8-24.el9.x [==========             ] 92/99  Installing       : avahi-libs-0.8-24.el9.x [==============         ] 92/99  Installing       : avahi-libs-0.8-24.el9.x [=================      ] 92/99  Installing       : avahi-libs-0.8-24.el9.x [===================    ] 92/99  Installing       : avahi-libs-0.8-24.el9.x [====================== ] 92/99  Installing       : avahi-libs-0.8-24.el9.x86_64                      92/99 
+  Installing       : cups-libs-1:2.3.3op2-42 [                       ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [==                     ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [===                    ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [====                   ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [=====                  ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [======                 ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [=======                ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [========               ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [=========              ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [==========             ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [===========            ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [=============          ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [==============         ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [===============        ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [================       ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [=================      ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [==================     ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [===================    ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [====================   ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [=====================  ] 93/99  Installing       : cups-libs-1:2.3.3op2-42 [====================== ] 93/99  Installing       : cups-libs-1:2.3.3op2-42.el9_9.x86_64              93/99 
+  Installing       : java-1.8.0-openjdk-head [                       ] 94/99  Installing       : java-1.8.0-openjdk-head [=                      ] 94/99  Installing       : java-1.8.0-openjdk-head [==                     ] 94/99  Installing       : java-1.8.0-openjdk-head [===                    ] 94/99  Installing       : java-1.8.0-openjdk-head [====                   ] 94/99  Installing       : java-1.8.0-openjdk-head [=====                  ] 94/99  Installing       : java-1.8.0-openjdk-head [======                 ] 94/99  Installing       : java-1.8.0-openjdk-head [=======                ] 94/99  Installing       : java-1.8.0-openjdk-head [========               ] 94/99  Installing       : java-1.8.0-openjdk-head [=========              ] 94/99  Installing       : java-1.8.0-openjdk-head [==========             ] 94/99  Installing       : java-1.8.0-openjdk-head [===========            ] 94/99  Installing       : java-1.8.0-openjdk-head [============           ] 94/99  Installing       : java-1.8.0-openjdk-head [=============          ] 94/99  Installing       : java-1.8.0-openjdk-head [==============         ] 94/99  Installing       : java-1.8.0-openjdk-head [===============        ] 94/99  Installing       : java-1.8.0-openjdk-head [================       ] 94/99  Installing       : java-1.8.0-openjdk-head [=================      ] 94/99  Installing       : java-1.8.0-openjdk-head [==================     ] 94/99  Installing       : java-1.8.0-openjdk-head [===================    ] 94/99  Installing       : java-1.8.0-openjdk-head [====================   ] 94/99  Installing       : java-1.8.0-openjdk-head [=====================  ] 94/99  Installing       : java-1.8.0-openjdk-head [====================== ] 94/99  Installing       : java-1.8.0-openjdk-headless-1:1.8.0.514.b01-1.2   94/99 
+  Running scriptlet: java-1.8.0-openjdk-headless-1:1.8.0.514.b01-1.2   94/99 
+  Installing       : alsa-lib-1.2.16.1-1.el9 [                       ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [=                      ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [==                     ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [===                    ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [====                   ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [=====                  ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [======                 ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [=======                ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [========               ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [=========              ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [==========             ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [===========            ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [============           ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [=============          ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [==============         ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [===============        ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [================       ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [=================      ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [==================     ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [===================    ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [====================   ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [=====================  ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9 [====================== ] 95/99  Installing       : alsa-lib-1.2.16.1-1.el9.x86_64                    95/99 
+  Installing       : java-1.8.0-openjdk-1:1. [                       ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [=                      ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [==                     ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [===                    ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [====                   ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [=====                  ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [======                 ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [=======                ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [========               ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [=========              ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [==========             ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [===========            ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [============           ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [=============          ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [==============         ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [===============        ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [================       ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [=================      ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [==================     ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [===================    ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [====================   ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [=====================  ] 96/99  Installing       : java-1.8.0-openjdk-1:1. [====================== ] 96/99  Installing       : java-1.8.0-openjdk-1:1.8.0.514.b01-1.2.0.1.el9.   96/99 
+  Running scriptlet: java-1.8.0-openjdk-1:1.8.0.514.b01-1.2.0.1.el9.   96/99 
+  Installing       : net-snmp-1:5.9.1-22.0.1 [                       ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [=                      ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [==                     ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [===                    ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [====                   ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [=====                  ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [======                 ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [=======                ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [========               ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [=========              ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [==========             ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [===========            ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [============           ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [=============          ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [==============         ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [===============        ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [================       ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [=================      ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [==================     ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [===================    ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [====================   ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [=====================  ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1 [====================== ] 97/99  Installing       : net-snmp-1:5.9.1-22.0.1.el9_9.1.x86_64            97/99 
+  Running scriptlet: net-snmp-1:5.9.1-22.0.1.el9_9.1.x86_64            97/99 
+  Installing       : net-snmp-utils-1:5.9.1- [                       ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [=                      ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [==                     ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [===                    ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [====                   ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [=====                  ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [======                 ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [========               ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [=========              ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [==========             ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [============           ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [=============          ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [==============         ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [===============        ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [=================      ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [==================     ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [===================    ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [====================   ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [=====================  ] 98/99  Installing       : net-snmp-utils-1:5.9.1- [====================== ] 98/99  Installing       : net-snmp-utils-1:5.9.1-22.0.1.el9_9.1.x86_64      98/99 
+  Installing       : glibc-langpack-ja-2.34- [                       ] 99/99  Installing       : glibc-langpack-ja-2.34- [=                      ] 99/99  Installing       : glibc-langpack-ja-2.34- [==                     ] 99/99  Installing       : glibc-langpack-ja-2.34- [===                    ] 99/99  Installing       : glibc-langpack-ja-2.34- [====                   ] 99/99  Installing       : glibc-langpack-ja-2.34- [=====                  ] 99/99  Installing       : glibc-langpack-ja-2.34- [======                 ] 99/99  Installing       : glibc-langpack-ja-2.34- [=======                ] 99/99  Installing       : glibc-langpack-ja-2.34- [========               ] 99/99  Installing       : glibc-langpack-ja-2.34- [=========              ] 99/99  Installing       : glibc-langpack-ja-2.34- [==========             ] 99/99  Installing       : glibc-langpack-ja-2.34- [===========            ] 99/99  Installing       : glibc-langpack-ja-2.34- [============           ] 99/99  Installing       : glibc-langpack-ja-2.34- [=============          ] 99/99  Installing       : glibc-langpack-ja-2.34- [==============         ] 99/99  Installing       : glibc-langpack-ja-2.34- [===============        ] 99/99  Installing       : glibc-langpack-ja-2.34- [================       ] 99/99  Installing       : glibc-langpack-ja-2.34- [=================      ] 99/99  Installing       : glibc-langpack-ja-2.34- [==================     ] 99/99  Installing       : glibc-langpack-ja-2.34- [===================    ] 99/99  Installing       : glibc-langpack-ja-2.34- [====================   ] 99/99  Installing       : glibc-langpack-ja-2.34- [=====================  ] 99/99  Installing       : glibc-langpack-ja-2.34- [====================== ] 99/99  Installing       : glibc-langpack-ja-2.34-272.0.1.el9_8.x86_64       99/99 
+  Running scriptlet: nss-3.124.0-8.el9_8.x86_64                        99/99 
+  Running scriptlet: fontconfig-2.14.0-2.el9_1.x86_64                  99/99 
+  Running scriptlet: copy-jdk-configs-4.0-3.el9.noarch                 99/99 
+  Running scriptlet: java-1.8.0-openjdk-headless-1:1.8.0.514.b01-1.2   99/99 
+  Running scriptlet: java-1.8.0-openjdk-1:1.8.0.514.b01-1.2.0.1.el9.   99/99 
+  Running scriptlet: glibc-langpack-ja-2.34-272.0.1.el9_8.x86_64       99/99 
+  Verifying        : alsa-lib-1.2.16.1-1.el9.x86_64                     1/99 
+  Verifying        : avahi-libs-0.8-24.el9.x86_64                       2/99 
+  Verifying        : copy-jdk-configs-4.0-3.el9.noarch                  3/99 
+  Verifying        : cups-libs-1:2.3.3op2-42.el9_9.x86_64               4/99 
+  Verifying        : fontconfig-2.14.0-2.el9_1.x86_64                   5/99 
+  Verifying        : glibc-langpack-ja-2.34-272.0.1.el9_8.x86_64        6/99 
+  Verifying        : java-1.8.0-openjdk-1:1.8.0.514.b01-1.2.0.1.el9.    7/99 
+  Verifying        : java-1.8.0-openjdk-headless-1:1.8.0.514.b01-1.2    8/99 
+  Verifying        : javapackages-filesystem-6.4.0-1.el9.noarch         9/99 
+  Verifying        : libX11-1.8.12-1.el9_9.1.x86_64                    10/99 
+  Verifying        : libX11-common-1.8.12-1.el9_9.1.noarch             11/99 
+  Verifying        : libXau-1.0.9-8.el9.x86_64                         12/99 
+  Verifying        : libXcomposite-0.4.5-7.el9.x86_64                  13/99 
+  Verifying        : libXext-1.3.4-8.el9.x86_64                        14/99 
+  Verifying        : libXi-1.7.10-8.el9_9.3.x86_64                     15/99 
+  Verifying        : libXrender-0.9.10-17.el9_9.1.x86_64               16/99 
+  Verifying        : libXtst-1.2.3-16.el9_9.1.x86_64                   17/99 
+  Verifying        : libfontenc-1.1.3-17.el9_9.1.x86_64                18/99 
+  Verifying        : libxcb-1.13.1-9.el9.x86_64                        19/99 
+  Verifying        : lksctp-tools-1.0.19-3.el9_4.x86_64                20/99 
+  Verifying        : lm_sensors-libs-3.6.0-10.el9.x86_64               21/99 
+  Verifying        : lua-5.4.4-4.el9.x86_64                            22/99 
+  Verifying        : lua-posix-35.0-8.el9.x86_64                       23/99 
+  Verifying        : mariadb-connector-c-3.2.6-2.el9_8.x86_64          24/99 
+  Verifying        : mariadb-connector-c-config-3.2.6-2.el9_8.noarch   25/99 
+  Verifying        : mkfontscale-1.2.1-3.el9.x86_64                    26/99 
+  Verifying        : net-snmp-1:5.9.1-22.0.1.el9_9.1.x86_64            27/99 
+  Verifying        : net-snmp-agent-libs-1:5.9.1-22.0.1.el9_9.1.x86_   28/99 
+  Verifying        : net-snmp-libs-1:5.9.1-22.0.1.el9_9.1.x86_64       29/99 
+  Verifying        : net-snmp-utils-1:5.9.1-22.0.1.el9_9.1.x86_64      30/99 
+  Verifying        : nspr-4.39.0-8.el9_8.x86_64                        31/99 
+  Verifying        : nss-3.124.0-8.el9_8.x86_64                        32/99 
+  Verifying        : nss-softokn-3.124.0-8.el9_8.x86_64                33/99 
+  Verifying        : nss-softokn-freebl-3.124.0-8.el9_8.x86_64         34/99 
+  Verifying        : nss-sysinit-3.124.0-8.el9_8.x86_64                35/99 
+  Verifying        : nss-util-3.124.0-8.el9_8.x86_64                   36/99 
+  Verifying        : perl-AutoLoader-5.74-484.el9_8.noarch             37/99 
+  Verifying        : perl-B-1.80-484.el9_8.x86_64                      38/99 
+  Verifying        : perl-Carp-1.50-460.el9.noarch                     39/99 
+  Verifying        : perl-Class-Struct-0.66-484.el9_8.noarch           40/99 
+  Verifying        : perl-Data-Dumper-2.174-462.el9.x86_64             41/99 
+  Verifying        : perl-Digest-1.19-4.el9.noarch                     42/99 
+  Verifying        : perl-Digest-MD5-2.58-4.el9.x86_64                 43/99 
+  Verifying        : perl-Encode-4:3.08-462.el9.x86_64                 44/99 
+  Verifying        : perl-Errno-1.30-484.el9_8.x86_64                  45/99 
+  Verifying        : perl-Exporter-5.74-461.el9.noarch                 46/99 
+  Verifying        : perl-Fcntl-1.13-484.el9_8.x86_64                  47/99 
+  Verifying        : perl-File-Basename-2.85-484.el9_8.noarch          48/99 
+  Verifying        : perl-File-Copy-2.34-484.el9_8.noarch              49/99 
+  Verifying        : perl-File-Path-2.18-4.el9.noarch                  50/99 
+  Verifying        : perl-File-Temp-1:0.231.100-4.el9.noarch           51/99 
+  Verifying        : perl-File-stat-1.09-484.el9_8.noarch              52/99 
+  Verifying        : perl-FileHandle-2.03-484.el9_8.noarch             53/99 
+  Verifying        : perl-Getopt-Long-1:2.52-4.el9.noarch              54/99 
+  Verifying        : perl-Getopt-Std-1.12-484.el9_8.noarch             55/99 
+  Verifying        : perl-HTTP-Tiny-0.076-462.el9.noarch               56/99 
+  Verifying        : perl-IO-1.43-484.el9_8.x86_64                     57/99 
+  Verifying        : perl-IO-Socket-IP-0.41-5.el9.noarch               58/99 
+  Verifying        : perl-IO-Socket-SSL-2.073-2.el9.noarch             59/99 
+  Verifying        : perl-IPC-Open3-1.21-484.el9_8.noarch              60/99 
+  Verifying        : perl-MIME-Base64-3.16-4.el9.x86_64                61/99 
+  Verifying        : perl-Mozilla-CA-20200520-6.el9.noarch             62/99 
+  Verifying        : perl-Net-SSLeay-1.94-4.el9.x86_64                 63/99 
+  Verifying        : perl-POSIX-1.94-484.el9_8.x86_64                  64/99 
+  Verifying        : perl-PathTools-3.78-461.el9.x86_64                65/99 
+  Verifying        : perl-Pod-Escapes-1:1.07-460.el9.noarch            66/99 
+  Verifying        : perl-Pod-Perldoc-3.28.01-461.el9.noarch           67/99 
+  Verifying        : perl-Pod-Simple-1:3.42-4.el9.noarch               68/99 
+  Verifying        : perl-Pod-Usage-4:2.01-4.el9.noarch                69/99 
+  Verifying        : perl-Scalar-List-Utils-4:1.56-462.el9.x86_64      70/99 
+  Verifying        : perl-SelectSaver-1.02-484.el9_8.noarch            71/99 
+  Verifying        : perl-Socket-4:2.031-4.el9.x86_64                  72/99 
+  Verifying        : perl-Storable-1:3.21-460.el9.x86_64               73/99 
+  Verifying        : perl-Symbol-1.08-484.el9_8.noarch                 74/99 
+  Verifying        : perl-Term-ANSIColor-5.01-461.el9.noarch           75/99 
+  Verifying        : perl-Term-Cap-1.17-460.el9.noarch                 76/99 
+  Verifying        : perl-Term-ReadLine-1.17-484.el9_8.noarch          77/99 
+  Verifying        : perl-Text-ParseWords-3.30-460.el9.noarch          78/99 
+  Verifying        : perl-Text-Tabs+Wrap-2013.0523-460.el9.noarch      79/99 
+  Verifying        : perl-Time-Local-2:1.300-7.el9.noarch              80/99 
+  Verifying        : perl-URI-5.09-4.el9_9.noarch                      81/99 
+  Verifying        : perl-Unicode-Normalize-1.27-461.el9.x86_64        82/99 
+  Verifying        : perl-base-2.27-484.el9_8.noarch                   83/99 
+  Verifying        : perl-constant-1.33-461.el9.noarch                 84/99 
+  Verifying        : perl-if-0.60.800-484.el9_8.noarch                 85/99 
+  Verifying        : perl-interpreter-4:5.32.1-484.el9_8.x86_64        86/99 
+  Verifying        : perl-libnet-3.13-4.el9.noarch                     87/99 
+  Verifying        : perl-libs-4:5.32.1-484.el9_8.x86_64               88/99 
+  Verifying        : perl-mro-1.23-484.el9_8.x86_64                    89/99 
+  Verifying        : perl-overload-1.31-484.el9_8.noarch               90/99 
+  Verifying        : perl-overloading-0.02-484.el9_8.noarch            91/99 
+  Verifying        : perl-parent-1:0.238-460.el9.noarch                92/99 
+  Verifying        : perl-podlators-1:4.14-460.el9.noarch              93/99 
+  Verifying        : perl-subs-1.03-484.el9_8.noarch                   94/99 
+  Verifying        : perl-vars-1.05-484.el9_8.noarch                   95/99 
+  Verifying        : ttmkfdir-3.0.9-65.el9.x86_64                      96/99 
+  Verifying        : tzdata-java-2026f-1.el9_9.noarch                  97/99 
+  Verifying        : xml-common-0.6.3-58.el9.noarch                    98/99 
+  Verifying        : xorg-x11-fonts-Type1-7.5-33.el9.noarch            99/99 
+
+Installed:
+  alsa-lib-1.2.16.1-1.el9.x86_64                                             
+  avahi-libs-0.8-24.el9.x86_64                                               
+  copy-jdk-configs-4.0-3.el9.noarch                                          
+  cups-libs-1:2.3.3op2-42.el9_9.x86_64                                       
+  fontconfig-2.14.0-2.el9_1.x86_64                                           
+  glibc-langpack-ja-2.34-272.0.1.el9_8.x86_64                                
+  java-1.8.0-openjdk-1:1.8.0.514.b01-1.2.0.1.el9.x86_64                      
+  java-1.8.0-openjdk-headless-1:1.8.0.514.b01-1.2.0.1.el9.x86_64             
+  javapackages-filesystem-6.4.0-1.el9.noarch                                 
+  libX11-1.8.12-1.el9_9.1.x86_64                                             
+  libX11-common-1.8.12-1.el9_9.1.noarch                                      
+  libXau-1.0.9-8.el9.x86_64                                                  
+  libXcomposite-0.4.5-7.el9.x86_64                                           
+  libXext-1.3.4-8.el9.x86_64                                                 
+  libXi-1.7.10-8.el9_9.3.x86_64                                              
+  libXrender-0.9.10-17.el9_9.1.x86_64                                        
+  libXtst-1.2.3-16.el9_9.1.x86_64                                            
+  libfontenc-1.1.3-17.el9_9.1.x86_64                                         
+  libxcb-1.13.1-9.el9.x86_64                                                 
+  lksctp-tools-1.0.19-3.el9_4.x86_64                                         
+  lm_sensors-libs-3.6.0-10.el9.x86_64                                        
+  lua-5.4.4-4.el9.x86_64                                                     
+  lua-posix-35.0-8.el9.x86_64                                                
+  mariadb-connector-c-3.2.6-2.el9_8.x86_64                                   
+  mariadb-connector-c-config-3.2.6-2.el9_8.noarch                            
+  mkfontscale-1.2.1-3.el9.x86_64                                             
+  net-snmp-1:5.9.1-22.0.1.el9_9.1.x86_64                                     
+  net-snmp-agent-libs-1:5.9.1-22.0.1.el9_9.1.x86_64                          
+  net-snmp-libs-1:5.9.1-22.0.1.el9_9.1.x86_64                                
+  net-snmp-utils-1:5.9.1-22.0.1.el9_9.1.x86_64                               
+  nspr-4.39.0-8.el9_8.x86_64                                                 
+  nss-3.124.0-8.el9_8.x86_64                                                 
+  nss-softokn-3.124.0-8.el9_8.x86_64                                         
+  nss-softokn-freebl-3.124.0-8.el9_8.x86_64                                  
+  nss-sysinit-3.124.0-8.el9_8.x86_64                                         
+  nss-util-3.124.0-8.el9_8.x86_64                                            
+  perl-AutoLoader-5.74-484.el9_8.noarch                                      
+  perl-B-1.80-484.el9_8.x86_64                                               
+  perl-Carp-1.50-460.el9.noarch                                              
+  perl-Class-Struct-0.66-484.el9_8.noarch                                    
+  perl-Data-Dumper-2.174-462.el9.x86_64                                      
+  perl-Digest-1.19-4.el9.noarch                                              
+  perl-Digest-MD5-2.58-4.el9.x86_64                                          
+  perl-Encode-4:3.08-462.el9.x86_64                                          
+  perl-Errno-1.30-484.el9_8.x86_64                                           
+  perl-Exporter-5.74-461.el9.noarch                                          
+  perl-Fcntl-1.13-484.el9_8.x86_64                                           
+  perl-File-Basename-2.85-484.el9_8.noarch                                   
+  perl-File-Copy-2.34-484.el9_8.noarch                                       
+  perl-File-Path-2.18-4.el9.noarch                                           
+  perl-File-Temp-1:0.231.100-4.el9.noarch                                    
+  perl-File-stat-1.09-484.el9_8.noarch                                       
+  perl-FileHandle-2.03-484.el9_8.noarch                                      
+  perl-Getopt-Long-1:2.52-4.el9.noarch                                       
+  perl-Getopt-Std-1.12-484.el9_8.noarch                                      
+  perl-HTTP-Tiny-0.076-462.el9.noarch                                        
+  perl-IO-1.43-484.el9_8.x86_64                                              
+  perl-IO-Socket-IP-0.41-5.el9.noarch                                        
+  perl-IO-Socket-SSL-2.073-2.el9.noarch                                      
+  perl-IPC-Open3-1.21-484.el9_8.noarch                                       
+  perl-MIME-Base64-3.16-4.el9.x86_64                                         
+  perl-Mozilla-CA-20200520-6.el9.noarch                                      
+  perl-Net-SSLeay-1.94-4.el9.x86_64                                          
+  perl-POSIX-1.94-484.el9_8.x86_64                                           
+  perl-PathTools-3.78-461.el9.x86_64                                         
+  perl-Pod-Escapes-1:1.07-460.el9.noarch                                     
+  perl-Pod-Perldoc-3.28.01-461.el9.noarch                                    
+  perl-Pod-Simple-1:3.42-4.el9.noarch                                        
+  perl-Pod-Usage-4:2.01-4.el9.noarch                                         
+  perl-Scalar-List-Utils-4:1.56-462.el9.x86_64                               
+  perl-SelectSaver-1.02-484.el9_8.noarch                                     
+  perl-Socket-4:2.031-4.el9.x86_64                                           
+  perl-Storable-1:3.21-460.el9.x86_64                                        
+  perl-Symbol-1.08-484.el9_8.noarch                                          
+  perl-Term-ANSIColor-5.01-461.el9.noarch                                    
+  perl-Term-Cap-1.17-460.el9.noarch                                          
+  perl-Term-ReadLine-1.17-484.el9_8.noarch                                   
+  perl-Text-ParseWords-3.30-460.el9.noarch                                   
+  perl-Text-Tabs+Wrap-2013.0523-460.el9.noarch                               
+  perl-Time-Local-2:1.300-7.el9.noarch                                       
+  perl-URI-5.09-4.el9_9.noarch                                               
+  perl-Unicode-Normalize-1.27-461.el9.x86_64                                 
+  perl-base-2.27-484.el9_8.noarch                                            
+  perl-constant-1.33-461.el9.noarch                                          
+  perl-if-0.60.800-484.el9_8.noarch                                          
+  perl-interpreter-4:5.32.1-484.el9_8.x86_64                                 
+  perl-libnet-3.13-4.el9.noarch                                              
+  perl-libs-4:5.32.1-484.el9_8.x86_64                                        
+  perl-mro-1.23-484.el9_8.x86_64                                             
+  perl-overload-1.31-484.el9_8.noarch                                        
+  perl-overloading-0.02-484.el9_8.noarch                                     
+  perl-parent-1:0.238-460.el9.noarch                                         
+  perl-podlators-1:4.14-460.el9.noarch                                       
+  perl-subs-1.03-484.el9_8.noarch                                            
+  perl-vars-1.05-484.el9_8.noarch                                            
+  ttmkfdir-3.0.9-65.el9.x86_64                                               
+  tzdata-java-2026f-1.el9_9.noarch                                           
+  xml-common-0.6.3-58.el9.noarch                                             
+  xorg-x11-fonts-Type1-7.5-33.el9.noarch                                     
+
+Complete!
+[root@lab-srv2 hinemos-offline]# localectl set-locale LANG=ja_JP.UTF-8
+localectl set-locale LANG=ja_JP.UTF-8
+
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# export LANG=ja_JP.UTF-8
+export LANG=ja_JP.UTF-8
+
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# HINEMOS_MANAGER=172.30.0.40 rpm -ivh hinemos-7.2-agent-7.2.0-1.el.noarch.rpm
+HINEMOS_MANAGER=172.30.0.40 rpm -ivh hinemos-7.2-agent-7.2.0-1.el.noarch.rpm
+
+Verifying...                                                            (100%)#                                 (100%)##                                (100%)###                               (100%)####                              (100%)#####                             (100%)######                            (100%)#######                           (100%)########                          (100%)#########                         (100%)##########                        (100%)###########                       (100%)############                      (100%)#############                     (100%)##############                    (100%)###############                   (100%)################                  (100%)#################                 (100%)##################                (100%)###################               (100%)####################              (100%)#####################             (100%)######################            (100%)#######################           (100%)########################          (100%)#########################         (100%)##########################        (100%)###########################       (100%)############################      (100%)#############################     (100%)##############################    (100%)###############################   (100%)################################  (100%)################################# (100%)################################# [100%]
+準備しています...                                                (100%)#                                 (100%)##                                (100%)###                               (100%)####                              (100%)#####                             (100%)######                            (100%)#######                           (100%)########                          (100%)#########                         (100%)##########                        (100%)###########                       (100%)############                      (100%)#############                     (100%)##############                    (100%)###############                   (100%)################                  (100%)#################                 (100%)##################                (100%)###################               (100%)####################              (100%)#####################             (100%)######################            (100%)#######################           (100%)########################          (100%)#########################         (100%)##########################        (100%)###########################       (100%)############################      (100%)#############################     (100%)##############################    (100%)###############################   (100%)################################  (100%)################################# (100%)################################# [100%]
+更新中 / インストール中...
+   1:hinemos-7.2-agent-0:7.2.0-1.el                                     (  2%)#                                 (  4%)##                                (  7%)###                               ( 10%)####                              ( 13%)#####                             ( 16%)######                            ( 19%)#######                           ( 22%)########                          ( 25%)#########                         ( 28%)##########                        ( 31%)###########                       ( 34%)############                      ( 37%)#############                     ( 40%)##############                    ( 43%)###############                   ( 46%)################                  ( 49%)#################                 ( 52%)##################                ( 54%)###################               ( 57%)####################              ( 60%)#####################             ( 63%)######################            ( 66%)#######################           ( 69%)########################          ( 72%)#########################         ( 75%)##########################        ( 78%)###########################       ( 81%)############################      ( 84%)#############################     ( 87%)##############################    ( 90%)###############################   ( 93%)################################  ( 96%)################################# ( 99%)################################# [100%]
+Created symlink /etc/systemd/system/multi-user.target.wants/hinemos_agent.service → /usr/lib/systemd/system/hinemos_agent.service.
+Redirecting to /bin/systemctl status rsyslog.service
+Redirecting to /bin/systemctl restart rsyslog.service
+
+Redirecting to /bin/systemctl start snmpd.service
+[root@lab-srv2 hinemos-offline]# grep "export LANG" /opt/hinemos_agent/conf/hinemos_agent.cfg
+grep "export LANG" /opt/hinemos_agent/conf/hinemos_agent.cfg
+
+export LANG=ja_JP.UTF-8
+[root@lab-srv2 hinemos-offline]# grep ^managerAddress /opt/hinemos_agent/conf/Agent.properties
+grep ^managerAddress /opt/hinemos_agent/conf/Agent.properties
+
+managerAddress=http://172.30.0.40:8083/HinemosWeb/
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# grep -n '^view' /etc/snmp/snmpd.conf
+grep -n '^view' /etc/snmp/snmpd.conf
+
+55:view    systemview    included   .1.3.6.1.2.1.1
+56:view    systemview    included   .1.3.6.1.2.1.25.1.1
+463:view	systemview	included   .1.3.6.1
+[root@lab-srv2 hinemos-offline]# grep -v '^#' /etc/rsyslog.d/rsyslog_hinemos_agent.conf | grep 172.30
+grep -v '^#' /etc/rsyslog.d/rsyslog_hinemos_agent.conf | grep 172.30
+
+*.info;mail.none;authpriv.none;cron.none		@@172.30.0.40:514
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# systemctl is-active snmpd
+systemctl is-active snmpd
+
+active
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# service hinemos_agent start
+service hinemos_agent start
+
+Redirecting to /bin/systemctl start hinemos_agent.service
+[root@lab-srv2 hinemos-offline]# systemctl is-active hinemos_agent
+systemctl is-active hinemos_agent
+
+active
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# firewall-cmd --permanent --add-port=161/udp
+firewall-cmd --permanent --add-port=161/udp
+
+success
+[root@lab-srv2 hinemos-offline]# firewall-cmd --permanent --add-port=24005/udp
+firewall-cmd --permanent --add-port=24005/udp
+
+success
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# firewall-cmd --reload && firewall-cmd --list-ports
+firewall-cmd --reload && firewall-cmd --list-ports
+
+success
+161/udp 24005/udp
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# logger "ERROR lab test"
+[root@lab-srv2 hinemos-offline]# logger "ERROR lab test" "f"r"o"m" "l"a"b"-"s"r"v"2"
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# logger "ERROR lab test from lab-srv2""firewall-cmd --reload && firewall-cmd --list-portspermanent --add-port=24005/udp161/udp
+systemctl is-active hinemos_agent
+inactive
+[root@lab-srv2 hinemos-offline]# ^C
+[root@lab-srv2 hinemos-offline]# systemctl is-active hinemos_agentlogger "ERROR lab test from lab-srv2""firewall-cmd --reload && firewall-cmd --list-portspermanent --add-port=24005/udp161/udp
+systemctl is-active hinemos_agentervice hinemos_agent start
+Redirecting to /bin/systemctl start hinemos_agent.service
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# service hinemos_agent startystemctl is-active hinemos_agent
+active
+[root@lab-srv2 hinemos-offline]# systemctl is-active hinemos_agentervice hinemos_agent startystemctl is-active hinemos_agentlogger "ERROR lab test from lab-srv2""firewall-cmd --reload && firewall-cmd --list-portspermanent --add-port=24005/udp161/udp
+systemctl is-active hinemos_agentfirewall-cmd --permanent --add-port=161/udp24005/udpreload && firewall-cmd --list-portsfirewall-cmd --list-portsfirewall-cmd --list-portsfirewall-cmd --list-portsfirewall-cmd --list-portsfirewall-cmd --list-portsfirewall-cmd --list-ports 
+
+161/udp 24005/udp
+[root@lab-srv2 hinemos-offline]# top -bn1 -o %CPU | head -12
+top -bn1 -o %CPU | head -12
+
+top - 15:17:12 up  5:23,  2 users,  load average: 1.00, 1.01, 1.00
+Tasks: 123 total,   2 running, 121 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 94.1 us,  5.9 sy,  0.0 ni,  0.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 
+MiB Mem :   1454.1 total,     61.2 free,    434.3 used,   1104.9 buff/cache
+MiB Swap:   4096.0 total,   4096.0 free,      0.0 used.   1019.8 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+
+  13199 root      20   0    5292   3616   3348 R  93.8   0.2  71:17.25
+      1 root      20   0  109244  16868  11008 S   0.0   1.1   0:01.15
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.00
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00
+[root@lab-srv2 hinemos-offline]# systemctl status $(pgrep -f 'while :' | head -1) --no-pager | head -3
+systemctl status $(pgrep -f 'while :' | head -1) --no-pager | head -3
+
+● lab-batch.service - nightly batch (lab)
+     Loaded: loaded (/etc/systemd/system/lab-batch.service; enabled; preset: disabled)
+     Active: active (running) since Wed 2026-12-30 14:05:41 UTC; 1h 12min ago
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# sudo systemctl disable --now lab-batch
+sudo systemctl disable --now lab-batch
+
+Removed "/etc/systemd/system/multi-user.target.wants/lab-batch.service".
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# 
+[root@lab-srv2 hinemos-offline]# sudo systemctl disable --now lab-batchystemctl status $(pgrep -f 'while :' | head -1) --no-pager | head -3top -bn1 -o %CPU | head -12
+firewall-cmd --list-portssystemctl is-active hinemos_agentervice hinemos_agent startystemctl is-active hinemos_agentlogger "ERROR lab test from lab-srv2""
+[root@lab-srv2 hinemos-offline]# 
