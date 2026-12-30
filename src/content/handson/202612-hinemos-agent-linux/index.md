@@ -7,6 +7,7 @@ status: todo
 env: [proxmox]
 tags: [hinemos, monitoring, linux, snmp, agent, troubleshooting]
 pubDate: 2026-12-30
+updatedDate: 2026-12-30
 ---
 
 [前回](/handson/202612-hinemos-manager)は、マネージャーから ping を打つだけの監視でした。ping で分かるのは「返事をするか」だけで、**CPU が張り付いている・ログにエラーが出ている**といった、サーバーの中のことは分かりません。
@@ -217,15 +218,15 @@ ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.3
 sudo -i
 # 持ち込んだファイルが壊れていないか
 cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
-# この VM の glibc の版（日本語の言語パックを同じ版にするため）
-GLIBC_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc); echo $GLIBC_VER
+# この VM の glibc の版を表示する（日本語の言語パックは、この版のものを入れる）
+rpm -q --qf '%{VERSION}-%{RELEASE}\n' glibc
 # 前に読んだリポジトリの目次が残っていれば捨てる
 dnf clean all
 # 以降の dnf を、持ち込んだリポジトリだけに向ける
 DNF="dnf --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
-# エージェントと SNMP に要るもの（マニュアル 2.2.5.3・表 2-2-5-5・表 2-2-7-1）と日本語の言語パック
-PKGS="java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-$GLIBC_VER"
-# まだ入っていないものだけを選ぶ
+# エージェントと SNMP に要るもの（マニュアル 2.2.5.3・表 2-2-5-5・表 2-2-7-1）と、glibc と同じ版の日本語の言語パック
+PKGS="java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc)"
+# まだ入っていないものだけを選ぶ（最後が glibc-langpack-ja-2.34-… と版付きになっていること）
 NEED=$(for p in $PKGS; do rpm -q $p >/dev/null || echo $p; done); echo $NEED
 # 入れる（弱い依存は入れない。Upgrading の欄が無いことを確かめてから y）
 $DNF --setopt=install_weak_deps=False install $NEED
@@ -245,6 +246,8 @@ Install  1xx Packages
 
 Is this ok [y/N]:
 ```
+
+`No match for argument: glibc-langpack-ja-` と出たら、言語パックの版が空になっています（Tera Term を開き直して変数が消えた、など）。`DNF=` の行から実行し直します。
 
 **③ エージェントを入れる（lab-srv1）**
 
@@ -462,14 +465,14 @@ ssh -i /root/.ssh/lab_hinemos -o StrictHostKeyChecking=accept-new labadmin@172.3
 sudo -i
 # 持ち込んだファイルが壊れていないか
 cd /root/hinemos-offline && sha256sum --quiet -c SHA256SUMS && echo OK
-# この VM の glibc の版
-GLIBC_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc)
+# この VM の glibc の版を表示する
+rpm -q --qf '%{VERSION}-%{RELEASE}\n' glibc
 # 古い目次を捨てる
 dnf clean all
 # dnf を持ち込んだリポジトリに向ける
 DNF="dnf --disablerepo=* --repofrompath=offline,file:///root/hinemos-offline --setopt=offline.gpgcheck=0 --setopt=offline.metadata_expire=0"
 # 入れるものの一覧
-PKGS="java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-$GLIBC_VER"
+PKGS="java-1.8.0-openjdk net-snmp net-snmp-libs net-snmp-utils glibc-langpack-ja-$(rpm -q --qf '%{VERSION}-%{RELEASE}' glibc)"
 # まだ入っていないものだけを選ぶ
 NEED=$(for p in $PKGS; do rpm -q $p >/dev/null || echo $p; done); echo $NEED
 # 入れる
