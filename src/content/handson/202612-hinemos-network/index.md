@@ -7,6 +7,7 @@ status: todo
 env: [proxmox]
 tags: [hinemos, monitoring, snmp, syslog, snmp-trap, cisco, cml, troubleshooting]
 pubDate: 2026-12-31
+updatedDate: 2026-12-31
 ---
 
 [前回](/handson/202612-hinemos-agent-linux)までは、監視される側が Linux サーバーでした。サーバーなら、エージェントや snmpd を入れて中を見られます。**ルーターやスイッチには、エージェントを入れられません。** 機器に最初から入っている SNMP と Syslog を使って監視します。
@@ -24,7 +25,7 @@ pubDate: 2026-12-31
 ## このハンズオンのゴール
 
 - ネットワーク機器を監視するときの3つの経路（SNMP の問い合わせ・Syslog・SNMP トラップ）の**向きとポート**を説明できる
-- Cisco IOS に、SNMP の読み取り・トラップの送信先・Syslog の送信先を設定できる
+- Cisco IOS に、SNMPv3 の読み取り・トラップの送信先・Syslog の送信先を設定できる
 - Hinemos で、SNMP 監視（数値）・システムログ監視・SNMPTRAP 監視を作り、スコープにまとめられる
 - Hinemos が、届いた Syslog とトラップを**どうやってノードに結び付けるか**を説明できる
 - 監視が届かないとき、`tcpdump` と機器の `show` コマンドで、**どの経路のどこで止まっているか**を切り分けられる
@@ -51,7 +52,7 @@ pubDate: 2026-12-31
 | 準備 | 1.1.6 Hinemosを構成する機能（表 1-1-6-1） | 「NW機器」の列で、どの機能が使えるか（エージェントの要る機能は × になっている） |
 | Step 1 | 2.2.9.2 マネージャサーバへの接続、2.2.9.3 マネージャサーバからの接続 | Syslog（514）・トラップ（162）・SNMP（161）の向き。※2 の「無通信タイムアウト」 |
 | Step 3（ノード） | 4.1.5.1 ノード情報を作成する、4.1.5.2 ノード情報をSNMPから取得する（デバイスサーチ）、4.1.4.1 ノードの設定（SNMP 配下の項目） | デバイスサーチで何が自動で入るか |
-| Step 3（監視） | 5.1.4.13 SNMP監視(数値)の設定、5.1.3.3.12 システムログ監視とは、5.1.4.24 システムログ監視(文字列)の設定、5.1.3.3.8 SNMPTRAP監視とは、5.1.4.12 SNMPTRAP監視(トラップ)の設定 | 「syslog送信元ノードの特定」の段落。OID は数字で書く（MIB の名前は使えない） |
+| Step 3（監視） | 5.1.4.13 SNMP監視(数値)の設定、5.1.3.3.12 システムログ監視とは、5.1.4.24 システムログ監視(文字列)の設定、5.1.3.3.8 SNMPTRAP監視とは、5.1.4.12 SNMPTRAP監視(トラップ)の設定、5.1.7.3 HinemosマネージャでSNMPTRAPバージョン3を受信する、9.1.1.1.5.6 SNMPTRAP監視に関するHinemosプロパティ | 「syslog送信元ノードの特定」の段落。OID は数字で書く（MIB の名前は使えない） |
 | Step 4 | 4.1.5.15 スコープを作成する、4.1.5.17 スコープへノードを割当てる | ― |
 
 ### マニュアルに無い作業
@@ -60,7 +61,7 @@ pubDate: 2026-12-31
 |---|---|---|---|
 | 準備 | 監視用のブリッジ `vmbr31` を作り、CML の中にもブリッジ `bridge1` を作る | CML の中の機器と、マネージャーの監視用の NIC を、同じ閉じたネットワークに置くため（ラボの都合） | 監視用のネットワークはネットワークの担当者が用意する。マネージャーに NIC を足し、IP をもらう |
 | 準備 | `setup-manager.sh` でマネージャーを自動で作る | 1本目の Step 1・2 と同じ作業なので省く | マネージャーの構築手順（1本目）どおりに行う |
-| Step 2・4 | Cisco IOS に SNMP・Syslog・トラップの設定をする | 機器側の設定は、Hinemos のマニュアルの範囲外 | 機器の担当者に、送信先の IP・コミュニティ名・送信元のインターフェースを依頼する（パラメータシートに書く） |
+| Step 2・4 | Cisco IOS に SNMP・Syslog・トラップの設定をする | 機器側の設定は、Hinemos のマニュアルの範囲外 | 機器の担当者に、送信先の IP・SNMPv3 のユーザーとパスワード・送信元のインターフェースを依頼する（パラメータシートに書く） |
 | Step 2 | `snmpwalk`・`snmpget` で OID を調べる | SNMP 監視には、監視する値の OID（数字の住所）が要る | 同じことをする。機器のメーカーの MIB の資料も見る |
 | Step 3・4 | インターフェースを `shutdown` して試す | 監視が動くことを試すため | 本番の機器では、作業の許可を取り、使っていないポートで行う |
 | Step 5 | `break.sh` と `nw-trouble.yaml` で障害を仕込む | 切り分けの練習 | しない |
@@ -281,15 +282,19 @@ Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/2 ms
 
 > `!` で始まる行は IOS のコメントです。日本語のコメントは、コンソールに貼ると文字化けすることがあります。**貼り付けた後にプロンプトを見て、`R1(config)#` のはずが `R1#` に戻っているなど、途中で設定モードから抜けていたら**、`configure terminal` からやり直し、`!` の行を除いて貼り付けます。
 
+SNMP は、**認証と暗号化のある SNMPv3** を使います。この機器の IOS XE は、コミュニティ名だけで読み書きできる SNMPv1・v2c の設定を、初期状態（セキュアモード）では受け付けません。パスワードの `hinemos-auth-26`・`hinemos-priv-26` はラボ用の値です。
+
 ```
 ! 設定モードに入る
 configure terminal
 ! SNMP の問い合わせを受けてよい相手（マネージャーの監視用の NIC だけ）
 access-list 10 permit 172.31.0.40
-! 読み取り専用のコミュニティ名を作り、上の相手だけに使わせる
-snmp-server community hinemos-ro RO 10
-! トラップの送り先（v2c、コミュニティ名は同じもの）
-snmp-server host 172.31.0.40 version 2c hinemos-ro
+! SNMPv3 のグループを作る（priv = 認証と暗号化の両方を求める、access 10 = 上のアクセスリストの相手だけ）
+snmp-server group HINEMOS-GRP v3 priv access 10
+! グループに入るユーザーを作る（認証は SHA、暗号化は AES 128 ビット）
+snmp-server user hinemos HINEMOS-GRP v3 auth sha hinemos-auth-26 priv aes 128 hinemos-priv-26
+! トラップの送り先（SNMPv3・認証と暗号化あり・ユーザー hinemos として送る）
+snmp-server host 172.31.0.40 version 3 priv hinemos
 ! インターフェースの up / down をトラップで送る
 snmp-server enable traps snmp linkdown linkup
 ! トラップの送信元のアドレスを、監視用のネットワークにいる Ethernet0/0 にそろえる
@@ -306,35 +311,56 @@ end
 write memory
 ```
 
+各コマンドの意味と、アクセスリストとの組み合わせ方は、[補足01](/handson/202612-hinemos-network/notes/01-snmp-commands)にまとめています。
+
 **④ 設定を確かめる（R1）**
 
 ```
 ! Syslog の送り先と、送る重要度
 show logging | include Trap|172.31
-! SNMP の設定のうち、コミュニティ名と送り先
+! SNMP の設定のうち、グループ・送り先・アクセスリスト（ユーザーとパスワードは、ここには出ない）
 show running-config | include snmp-server|access-list
+! SNMPv3 のユーザーと、認証・暗号化の方式
+show snmp user
+! セキュアモードのままか（Secure と出る）
+show system security mode
 ```
 
 ```
     Trap logging: level informational, 45 message lines logged
         Logging to 172.31.0.40  (udp port 514, audit disabled,
 access-list 10 permit 172.31.0.40
-snmp-server community hinemos-ro RO 10
+snmp-server group HINEMOS-GRP v3 priv access 10
 snmp-server trap-source Ethernet0/0
 snmp-server enable traps snmp linkdown linkup
-snmp-server host 172.31.0.40 version 2c hinemos-ro
+snmp-server host 172.31.0.40 version 3 priv hinemos
+
+User name: hinemos
+Engine ID: 800000090300AABBCC000100
+storage-type: nonvolatile        active
+Authentication Protocol: SHA
+Privacy Protocol: AES128
+Group-name: HINEMOS-GRP
+
+System Security Mode : Secure
 ```
 
-**⑤ マネージャーから SNMP で値を取る（hinemos-mgr）**
+設定のどこかで `%Error:Insecure configurations are not permitted in secure mode.` と出たら、その行の内容をメモに貼ってください（機器の版によって、拒否される設定が増えることがあります）。
+
+**⑤ マネージャーから SNMPv3 で値を取る（hinemos-mgr）**
 
 ```bash
+# SNMPv3 で問い合わせるときの共通のオプション（ユーザー・認証の方式とパスワード・暗号化の方式とパスワード）
+V3="-v3 -l authPriv -u hinemos -a SHA -A hinemos-auth-26 -x AES -X hinemos-priv-26"
 # R1 のインターフェースの名前の一覧（末尾の数字が ifIndex。インターフェースの番号）
-snmpwalk -v2c -c hinemos-ro 172.31.0.11 IF-MIB::ifDescr
+snmpwalk $V3 172.31.0.11 IF-MIB::ifDescr
 # Ethernet0/1 の状態（ifIndex が 2 の場合。1 = up、2 = down）
-snmpget -v2c -c hinemos-ro 172.31.0.11 IF-MIB::ifOperStatus.2
+snmpget $V3 172.31.0.11 IF-MIB::ifOperStatus.2
 # 同じものを、Hinemos に書くための数字の OID で表示する
-snmpget -On -v2c -c hinemos-ro 172.31.0.11 IF-MIB::ifOperStatus.2
-# コミュニティ名が違うと、どうなるか（public で問い合わせる）
+snmpget -On $V3 172.31.0.11 IF-MIB::ifOperStatus.2
+# 認証のパスワードを間違えると、どうなるか
+snmpget -v3 -l authPriv -u hinemos -a SHA -A wrong-pass-99 -x AES -X hinemos-priv-26 -t 2 -r 0 172.31.0.11 IF-MIB::ifOperStatus.2
+# SNMPv2c（コミュニティ名 public）で問い合わせると、どうなるか
 snmpget -v2c -c public -t 2 -r 0 172.31.0.11 IF-MIB::ifOperStatus.2
 ```
 
@@ -348,6 +374,7 @@ IF-MIB::ifDescr.4 = STRING: Ethernet0/3
 IF-MIB::ifDescr.5 = STRING: Null0
 IF-MIB::ifOperStatus.2 = INTEGER: up(1)
 .1.3.6.1.2.1.2.2.1.8.2 = INTEGER: up(1)
+snmpget: Authentication failure (incorrect password, community or key)
 Timeout: No Response from 172.31.0.11.
 ```
 
@@ -355,7 +382,8 @@ Timeout: No Response from 172.31.0.11.
 
 ### 何が起きているか
 
-- **コミュニティ名とアクセスリストの両方が合ったときだけ、機器は答えます。** `public` で問い合わせると、R1 はエラーも返さずに黙って捨てます。マネージャーの側からは、届かないのか、断られたのか見分けがつかず、`Timeout` になります。
+- **SNMPv3 では、コミュニティ名の代わりに、ユーザー・認証・暗号化を使います。** v2c のコミュニティ名は、パケットの中に平文で入っていて、途中で見られると誰でも同じ問い合わせができます。v3 は、パスワードそのものを送らずに「正しい相手か」を確かめ（認証）、中身も暗号化します。新しい IOS XE は、初期状態で v1・v2c を拒否するようになっています（`system mode insecure` で許可できますが、Cisco は勧めていません）。
+- **断られ方の違いで、原因の場所が分かります。** パスワードが違うと、R1 は「認証に失敗した」と返事をするので、`Authentication failure` と出ます。v2c や、アクセスリストで許していない相手からの問い合わせには、R1 は返事をせずに捨てるので、`Timeout` になります。**返事があるなら経路は通っていて、設定の値が違う**と分かります。
 - **`trap-source` と `logging source-interface` で、送信元のアドレスを固定しています。** ルーターは、送る先への経路が出ていくインターフェースのアドレスを、送信元に使います。インターフェースが増えたり経路が変わったりしても、Hinemos に登録した IP（`172.31.0.11`）から届くようにするためです。理由は Step 3 で分かります。
 - **OID は、MIB という住所録の中の番号です。** `IF-MIB::ifOperStatus.2` は「IF-MIB の ifOperStatus（動作の状態）の、2番目のインターフェース」で、数字にすると `.1.3.6.1.2.1.2.2.1.8.2` です。Hinemos の SNMP 監視には、MIB の名前ではなく、数字の OID を書きます（マニュアル 5.1.4.13）。
 
@@ -367,9 +395,21 @@ Timeout: No Response from 172.31.0.11.
 
 「リポジトリ」パースペクティブの「リポジトリ[ノード]」で「作成」します。
 
-1. 「IPアドレス」に `172.31.0.11`、SNMP の「ポート番号」`161`・「コミュニティ名」`hinemos-ro`・「バージョン」`2c` を入れる
+1. 「IPアドレス」に `172.31.0.11` を入れ、SNMP の項目を次のようにする
+
+| 項目 | 値 |
+|---|---|
+| ポート番号 | `161` |
+| バージョン | `3` |
+| セキュリティレベル | `auth_priv` |
+| ユーザ名 | `hinemos` |
+| 認証パスワード | `hinemos-auth-26` |
+| 暗号化パスワード | `hinemos-priv-26` |
+| 認証プロトコル | `SHA` |
+| 暗号化プロトコル | `AES` |
+
 2. 「デバイスサーチ」の「Search」を押す（マニュアル 4.1.5.2）
-3. 自動で入った値を見てから、次を入力して「登録」する
+3. 自動で入った値を見てから、次を入力して「登録」する（SNMP の項目は上のまま）
 
 | 項目 | 値 |
 |---|---|
@@ -378,11 +418,36 @@ Timeout: No Response from 172.31.0.11.
 | プラットフォーム | `Network Equipment`（NW機器） |
 | IPv4のアドレス | `172.31.0.11`（**監視用のネットワークのアドレス**） |
 | ノード名 | `R1` |
-| SNMP：コミュニティ名 | `hinemos-ro` |
 
 デバイスサーチで、ノード名やインターフェース（NIC）の一覧が入ります。どの項目が埋まったかを見ておきます。
 
-**② 監視を3つ作る（Web 画面）**
+**② SNMPv3 のトラップを受ける準備をする（Web 画面・hinemos-mgr）**
+
+ノードの SNMP の設定は、マネージャーから問い合わせるときに使います。**機器から届く SNMPv3 のトラップを読むための設定は、別にあります**（マニュアル 5.1.7.3・9.1.1.1.5.6）。「メンテナンス」パースペクティブの「メンテナンス[Hinemosプロパティ]」で、次の6つを「変更」します。
+
+| プロパティ | 値 |
+|---|---|
+| `monitor.snmptrap.v3.user` | `hinemos` |
+| `monitor.snmptrap.v3.security.level` | `auth_priv` |
+| `monitor.snmptrap.v3.auth.protocol` | `SHA` |
+| `monitor.snmptrap.v3.auth.password` | `hinemos-auth-26` |
+| `monitor.snmptrap.v3.priv.protocol` | `AES` |
+| `monitor.snmptrap.v3.priv.password` | `hinemos-priv-26` |
+
+この6つは、マネージャーを再起動したときに読み込まれます。
+
+**hinemos-mgr**
+
+```bash
+# マネージャーを再起動して、トラップの設定を読み込ませる
+sudo systemctl restart hinemos_manager
+# 動いていることを確かめる（active と出る）
+systemctl is-active hinemos_manager
+```
+
+1〜2分たってから、Web 画面に入り直します。
+
+**③ 監視を3つ作る（Web 画面）**
 
 「監視設定」パースペクティブの「監視設定[一覧]」で「作成」し、次の3つを作ります。通知はすべて `EVENT-ALL`、書いていない項目は初期値のままです。
 
@@ -393,8 +458,7 @@ Timeout: No Response from 172.31.0.11.
 | SNMPTRAP監視（トラップ） | `TRAP-R1` | `R1` | （設定できない） | `TRAP` | トラップ定義は追加しない。「未指定のトラップ受信時に通知する」をチェックし、重要度「警告」 |
 
 `IF-R1` の判定の数字は、ifOperStatus の値です。`1` が up、`2` が down、`3`〜`7` は testing（試験中）や dormant（待機中）などの「どちらとも言えない」状態です。`2` はどちらの範囲にも入らないので「危険」になります。
-
-**③ 動きを確かめる（R1）**
+**④ 動きを確かめる（R1）**
 
 「監視履歴[ステータス]」で `IF-R1` が「情報」になってから（2分ほど）、R1 で次を実行します。
 
@@ -442,13 +506,14 @@ end
 
 - **3つの経路で、気づくまでの速さが違います。** Syslog とトラップは、起きたその場で機器が送ってくるので、すぐにイベントになります。SNMP 監視は、マネージャーが問い合わせたときにしか分からないので、間隔（今回は1分）だけ遅れます。その代わり、**機器が送り損ねても、次の問い合わせで必ず気づけます。** Syslog もトラップも UDP なので、途中で失われても、機器もマネージャーも気づきません。
 - **Hinemos は、届いた Syslog を、送信元の IP アドレスでノードに結び付けています。** マニュアル 5.1.3.3.12 には、Syslog の HEADER 部の HOSTNAME（ホスト名）で送信元のノードを探すとあります。ただし Cisco IOS が送る Syslog は、`<189>45: *Dec 31 10:20:30.123: %LINK-...` のように、RFC 3164 の HEADER（`Dec 31 10:20:30 R1`）の形になっていません。HEADER を読み取れないとき、Hinemos は**送信元の IP アドレスをホスト名の代わりに使い**、メッセージ全体を MSG 部として扱います。その IP を、ノードの「IPアドレス」と照らし合わせて、R1 だと判断しています。だから、Step 2 で送信元のアドレスを `172.31.0.11` に固定しました。
+- **SNMPv3 のトラップは、Hinemos プロパティのユーザーとパスワードで読みます。** パスワードや方式が機器と違うと、トラップは NIC まで届いていても読めずに捨てられ、イベントになりません。そのとき、マネージャーのログ `/opt/hinemos/var/log/hinemos_manager.log` に `Message from 172.31.0.11/… not dispatched` という行が残ります。
 - **トラップも、送信元の IP アドレスでノードを探します。** マニュアル 5.1.3.3.8 には、送信元の IP を書き換える装置（SNAT）を挟むと、SNMPTRAP 監視が正しく動かないと書かれています。どちらも、**ノードに登録した IP と、機器が送ってくる送信元の IP が同じであること**が前提です。
 
 | 監視 | 値の取り方 | 向き | 届かなくなる原因 |
 |---|---|---|---|
-| SNMP監視（数値） | マネージャーが問い合わせる | マネージャー → 機器 161/udp | コミュニティ名の違い、機器のアクセスリスト、途中のファイアウォール |
+| SNMP監視（数値） | マネージャーが問い合わせる | マネージャー → 機器 161/udp | SNMPv3 のユーザー・パスワード・方式の違い、機器のアクセスリスト、途中のファイアウォール |
 | システムログ監視 | 機器が送ってくる | 機器 → マネージャー 514/udp | 機器の送り先・重要度の設定、送信元の IP の違い、マネージャーのファイアウォール |
-| SNMPTRAP監視 | 機器が送ってくる | 機器 → マネージャー 162/udp | 機器の送り先・トラップの種類の設定、送信元の IP の違い、マネージャーのファイアウォール |
+| SNMPTRAP監視 | 機器が送ってくる | 機器 → マネージャー 162/udp | 機器の送り先・トラップの種類の設定、送信元の IP の違い、Hinemos プロパティの SNMPv3 の値の違い、マネージャーのファイアウォール |
 
 ## Step 4：SW1 も設定し、スコープで監視する
 
@@ -485,10 +550,12 @@ end
 configure terminal
 ! SNMP の問い合わせを受けてよい相手（マネージャーの監視用の NIC だけ）
 access-list 10 permit 172.31.0.40
-! 読み取り専用のコミュニティ名を作り、上の相手だけに使わせる
-snmp-server community hinemos-ro RO 10
-! トラップの送り先
-snmp-server host 172.31.0.40 version 2c hinemos-ro
+! SNMPv3 のグループを作る（認証と暗号化を求め、上のアクセスリストの相手だけに許す）
+snmp-server group HINEMOS-GRP v3 priv access 10
+! グループに入るユーザーを作る（R1 と同じユーザー名・パスワード）
+snmp-server user hinemos HINEMOS-GRP v3 auth sha hinemos-auth-26 priv aes 128 hinemos-priv-26
+! トラップの送り先（SNMPv3・認証と暗号化あり）
+snmp-server host 172.31.0.40 version 3 priv hinemos
 ! インターフェースの up / down をトラップで送る
 snmp-server enable traps snmp linkdown linkup
 ! トラップの送信元を Vlan1 にそろえる
@@ -508,17 +575,19 @@ write memory
 **② hinemos-mgr**
 
 ```bash
+# SNMPv3 の共通のオプション（Tera Term を開き直したときは、もう一度実行する）
+V3="-v3 -l authPriv -u hinemos -a SHA -A hinemos-auth-26 -x AES -X hinemos-priv-26"
 # SW1 のインターフェースの名前の一覧（Ethernet0/2 の ifIndex を見る）
-snmpwalk -v2c -c hinemos-ro 172.31.0.12 IF-MIB::ifDescr
+snmpwalk $V3 172.31.0.12 IF-MIB::ifDescr
 # Ethernet0/2 の状態を、数字の OID で表示する（ifIndex が 3 の場合）
-snmpget -On -v2c -c hinemos-ro 172.31.0.12 IF-MIB::ifOperStatus.3
+snmpget -On $V3 172.31.0.12 IF-MIB::ifOperStatus.3
 ```
 
 **③〜⑦ Web 画面**
 
 | 設定 | 値 |
 |---|---|
-| ノード | ファシリティID・ファシリティ名・ノード名 `SW1`、プラットフォーム `Network Equipment`、IP `172.31.0.12`、コミュニティ名 `hinemos-ro`（デバイスサーチで入る） |
+| ノード | ファシリティID・ファシリティ名・ノード名 `SW1`、プラットフォーム `Network Equipment`、IP `172.31.0.12`、SNMP の項目は R1 と同じ（v3・`auth_priv`・`hinemos`・SHA・AES）。デバイスサーチを使う |
 | スコープ | 「リポジトリ[スコープ]」で `NW-DEVICES` を作り、「割当て」で `R1`・`SW1` |
 | `SYSLOG-NW` | スコープ `NW-DEVICES`、ほかは `SYSLOG-R1` と同じ |
 | `TRAP-NW` | スコープ `NW-DEVICES`、ほかは `TRAP-R1` と同じ |
@@ -604,15 +673,17 @@ bash break.sh
 <details>
 <summary>R1 の SNMP 監視が「不明」になった原因（機器の側）</summary>
 
-R1 のアクセスリストが、**マネージャーの管理用の NIC のアドレス（172.30.0.40）を許可していました**。マネージャーは監視用の NIC（172.31.0.40）から問い合わせるので、R1 は黙って捨てます。コミュニティ名は合っています。
+R1 のアクセスリストが、**マネージャーの管理用の NIC のアドレス（172.30.0.40）を許可していました**。マネージャーは監視用の NIC（172.31.0.40）から問い合わせるので、R1 は黙って捨てます。ユーザーとパスワードは合っています。
 
 **hinemos-mgr**
 
 ```bash
-# R1 に問い合わせる（Timeout になる）
-snmpget -v2c -c hinemos-ro -t 2 -r 0 172.31.0.11 IF-MIB::ifOperStatus.2
-# SW1 には同じコミュニティ名で問い合わせられる（マネージャーの側は正しい）
-snmpget -v2c -c hinemos-ro -t 2 -r 0 172.31.0.12 IF-MIB::ifOperStatus.3
+# SNMPv3 の共通のオプション
+V3="-v3 -l authPriv -u hinemos -a SHA -A hinemos-auth-26 -x AES -X hinemos-priv-26"
+# R1 に問い合わせる（Authentication failure ではなく Timeout になる＝返事が無い）
+snmpget $V3 -t 2 -r 0 172.31.0.11 IF-MIB::ifOperStatus.2
+# SW1 には同じユーザーで問い合わせられる（マネージャーの側は正しい）
+snmpget $V3 -t 2 -r 0 172.31.0.12 IF-MIB::ifOperStatus.3
 ```
 
 **R1**
@@ -699,7 +770,7 @@ sudo firewall-cmd --reload
 ### 何が起きているか
 
 - **機器 → マネージャーの経路は、マネージャーの NIC を境に、前と後ろに分けて調べます。** NIC に届いていなければ、機器の設定か途中の経路を、届いていればマネージャーの中を調べます。境目で `tcpdump` を打つと、どちらの担当者に頼むべきかが決まります。
-- **マネージャー → 機器の経路は、ほかの機器と比べます。** 同じコミュニティ名で SW1 には問い合わせられるなら、マネージャーの側は正しく、R1 の側に原因があります。
+- **マネージャー → 機器の経路は、ほかの機器と比べます。** 同じユーザーで SW1 には問い合わせられるなら、マネージャーの側は正しく、R1 の側に原因があります。
 - **3つの経路は、互いに独立しています。** 1つが止まっても、ほかは動き続けます。だから、どの監視が止まっていて、どれが動いているかの組み合わせで、原因の場所を絞れます。
 
 ## 撤去の前に：考えてみる問い
@@ -712,7 +783,7 @@ sudo firewall-cmd --reload
 - 🔍 マネージャーは、514/udp と 162/udp を管理用の NIC（eth0）でも受け付けています。監視用の NIC だけで受けるには、何を変えればよいでしょうか。
 - SNMP 監視の間隔が5分のとき、インターフェースが1分だけ down になってすぐ戻ったら、気づけるでしょうか。Syslog とトラップがあれば、SNMP 監視は要らないでしょうか。
 - Syslog を UDP ではなく TCP で送ると、何がよくなり、何に気をつける必要があるでしょうか（マニュアル 2.2.9.2 の ※2 も見る）。
-- 機器が何百台もあるとき、コミュニティ名・送り先・送信元の設定と、Hinemos へのノードの登録を、どうやって漏れなく進めますか。
+- 機器が何百台もあるとき、SNMPv3 のユーザー・送り先・送信元の設定と、Hinemos へのノードの登録を、どうやって漏れなく進めますか。
 
 ## 撤去
 

@@ -27,8 +27,9 @@ nodes:
        no shutdown
       !
       access-list 10 permit 172.30.0.40
-      snmp-server community hinemos-ro RO 10
-      snmp-server host 172.31.0.40 version 2c hinemos-ro
+      snmp-server group HINEMOS-GRP v3 priv access 10
+      snmp-server user hinemos HINEMOS-GRP v3 auth sha hinemos-auth-26 priv aes 128 hinemos-priv-26
+      snmp-server host 172.31.0.40 version 3 priv hinemos
       snmp-server enable traps snmp linkdown linkup
       snmp-server trap-source Ethernet0/0
       logging host 172.31.0.40
@@ -94,8 +95,9 @@ nodes:
        no shutdown
       !
       access-list 10 permit 172.31.0.40
-      snmp-server community hinemos-ro RO 10
-      snmp-server host 172.31.0.40 version 2c hinemos-ro
+      snmp-server group HINEMOS-GRP v3 priv access 10
+      snmp-server user hinemos HINEMOS-GRP v3 auth sha hinemos-auth-26 priv aes 128 hinemos-priv-26
+      snmp-server host 172.31.0.40 version 3 priv hinemos
       snmp-server enable traps snmp linkdown linkup
       snmp-server trap-source Vlan1
       logging host 172.31.0.40
